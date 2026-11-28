@@ -543,7 +543,7 @@ h2.h2i>.i{width:34px!important;height:34px!important;padding:7px;border-radius:1
 .alopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid color-mix(in srgb,var(--c) 25%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--c) 9%,var(--card)),var(--card) 65%);border-radius:16px;padding:12px;cursor:pointer;color:var(--ink);font:inherit;min-height:64px}
 .alopt:active{transform:scale(.98)}.alopt span{min-width:0}.alopt b{display:block;font-size:15px}.alopt em{font-style:normal;font-size:13px;color:var(--mut)}
 .alopt::after{content:"›";margin-left:auto;font-size:22px;color:var(--mut)}
-.aladv{margin-top:14px}.aladv summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}
+.aladv{margin-top:14px}.aladv summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}.aladv summary{list-style:none}.aladv summary::-webkit-details-marker{display:none}.aladv summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:10px;transition:transform .2s}.aladv[open] summary::after{transform:rotate(45deg)}
 .alprog{display:flex;gap:6px;margin:0 0 6px}.alprog i{flex:1;height:5px;border-radius:3px;background:var(--pl)}.alprog i.on{background:linear-gradient(90deg,var(--g1),var(--g2))}
 .al3 li{display:flex;flex-direction:column;gap:6px}.al3 li>span{color:var(--ink)}.al3 li .btn{margin-top:2px}.al3 li .note{margin:0}
 .alsteps{counter-reset:s;list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:10px}
@@ -3761,8 +3761,8 @@ async function alertPanel(via,paso){
     <h4 style="margin:14px 0 8px">¿Dónde te llegan las alertas?</h4>
     <div class="alopts">
       <button class="alopt" data-act="al-go" data-id="gmail|1" style="--c:#ea4335">${bubI("inbox","#ea4335")}<span><b>Correo en Gmail</b><em>Un toque con tu cuenta de Google</em></span></button>
-      <button class="alopt" data-act="al-go" data-id="sms|1" style="--c:#16a34a">${bubI("bell","#16a34a")}<span><b>SMS en iPhone</b><em>Una vez, con la app Atajos</em></span></button>
-      <button class="alopt" data-act="al-go" data-id="correo|1" style="--c:#2563eb">${bubI("inbox","#2563eb")}<span><b>Correo en la app Mail de iPhone</b><em>Una vez, con la app Atajos</em></span></button>
+      <button class="alopt" data-act="al-go" data-id="sms|1" style="--c:#16a34a">${bubI("bell","#16a34a")}<span><b>SMS en iPhone</b><em>Atajos lo crea por ti</em></span></button>
+      <button class="alopt" data-act="al-go" data-id="correo|1" style="--c:#2563eb">${bubI("inbox","#2563eb")}<span><b>Correo en la app Mail de iPhone</b><em>Atajos lo crea por ti</em></span></button>
       <button class="alopt" data-act="paste-open" style="--c:#8b5cf6">${bubI("copy","#8b5cf6")}<span><b>Pegar a mano</b><em>Sin configurar nada</em></span></button>
     </div>
     <details class="aladv"><summary>Opciones avanzadas</summary><span class="note">Dirección</span><div class="code">${esc(ALERT_URL())}</div><span class="note">Tu clave (no la compartas)</span><div class="code">${esc(S.cfg.alertKey)}</div>
@@ -3797,21 +3797,47 @@ async function alertPanel(via,paso){
     <p class="note">Es normal: el código es tuyo y vive en tu cuenta. Solo lee los correos de tus bancos; nadie más lo ve.</p>
     ${(S.cfg.alertOk||{}).gmail?`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Tus alertas de Gmail llegan solas cada 5 minutos.</span></div>`:`<div class="alwait" id="alWait"><i></i><span>Esperando la conexión… vuelve aquí después de tocar Permitir.</span></div>`}
     <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`);alWait("gmail");return}
-  if(via==="sms"||via==="correo"){const sms=via==="sms",ap=appleDev(),AT=CFG.atajoAlerta||"",bk=bancosSMS(),ok=(S.cfg.alertOk||{})[via];
+  if(via==="sms"||via==="correo"){const sms=via==="sms",ap=appleDev(),AT=CFG.atajoAlerta||"",ok=(S.cfg.alertOk||{})[via],pal=alPal(),PL=palList(pal);
     openPanel(`<h3>${sms?"Alertas por SMS":"Alertas de la app Mail"}</h3><button class="lnk" data-act="al-go" data-id="menu" style="margin:-4px 0 8px">‹ Otras formas</button>
-    <p class="note" style="margin-top:0">Se hace una sola vez en la app <b>Atajos</b> del iPhone. Después, cada aviso de tu banco llega solo.</p>
+    <p class="note" style="margin-top:0">Atajos lo crea por ti con una instrucción. Se hace una sola vez.</p>
+    ${sms?`<label class="f">Palabra que traen los SMS de tu banco<input id="alPal" value="${esc(pal)}" placeholder="Ej. Cuscatlan" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`
+      :`<label class="f">Correo que te manda las alertas<input id="alRem" type="email" inputmode="email" value="${esc(S.cfg.alRem||"")}" placeholder="alertas@tubanco.com" autocomplete="off" autocapitalize="off"></label>`}
     <ol class="alsteps al3">
-      <li><b>Copia tu enlace</b><button class="btn yel full" data-act="al-link" data-id="${via}">${ic("copy")}Copiar mi enlace</button></li>
-      ${AT?`<li><b>Agrega el atajo listo</b><span>Cuando te lo pida, pega tu enlace.</span><a class="btn full" href="${esc(AT)}">${ic("plus")}Agregar atajo «Mis Finanzas»</a></li>`:""}
-      <li><b>Crea la automatización</b><span>${ap?`<a class="lnk" href="shortcuts://">Abre Atajos</a>`:"Abre <b>Atajos</b>"} › <b>Automatización</b> › <b>+</b> › <b>${sms?"Mensaje":"Correo"}</b> › ${sms?`<b>El mensaje contiene</b> › escribe <b>${esc(bk[0]||"el nombre de tu banco")}</b>`:`<b>Remitente</b> › el correo de alertas de tu banco`} › <b>Ejecutar inmediatamente</b> › <b>Siguiente</b>.</span>${sms&&bk.length>1?`<span class="note">Una por banco: ${bk.map(esc).join(", ")}.</span>`:""}</li>
-      <li><b>${AT?"Elige el atajo":"Pega tu enlace"}</b><span>${AT?`<b>Ejecutar atajo</b> › <b>Mis Finanzas</b> › <b>Listo</b>.`:`Busca <b>Obtener contenido de URL</b>, pega el enlace y toca <b>›</b>: <b>Método POST</b> · <b>Cuerpo: Archivo</b> · <b>Archivo: Entrada del atajo</b> › <b>Listo</b>.`}</span></li>
+      <li><b>Copia la instrucción</b>${ap?`<div class="g2"><button class="btn yel" data-act="al-prompt" data-id="${via}">${ic("copy")}Copiar</button><a class="btn" href="shortcuts://create-shortcut">${ic("plus")}Abrir Atajos</a></div>`:`<button class="btn yel full" data-act="al-prompt" data-id="${via}">${ic("copy")}Copiar instrucción</button>`}</li>
+      <li><b>Pégala y envíala</b><span>${ap?"En el atajo nuevo":`En tu iPhone abre <b>Atajos</b> › <b>+</b>`}: pega la instrucción y toca <b>enviar</b>.</span></li>
+      <li><b>Pruébalo</b><span>Toca <b>▶</b>. Si pide permiso para conectarse, elige <b>Permitir siempre</b>.</span></li>
     </ol>
-    ${ok?`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Ya recibimos tus avisos por esta vía.</span></div>`:`<div class="alwait" id="alWait"><i></i><span>Se pone en verde con tu próximo aviso del banco.</span></div>`}
+    ${ok?`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Ya recibimos tus avisos por esta vía.</span></div>`:`<div class="alwait" id="alWait"><i></i><span>Se pone en verde al probarlo o con tu próximo aviso del banco.</span></div>`}
+    <details class="aladv"><summary>¿Sin Apple Intelligence? Hazlo a mano</summary>
+    <ol class="alsteps al3 alman">
+      <li><b>Copia tu enlace</b><button class="btn full" data-act="al-link" data-id="${via}">${ic("copy")}Copiar mi enlace</button></li>
+      ${AT?`<li><b>Agrega el atajo listo</b><span>Cuando te lo pida, pega tu enlace.</span><a class="btn full" href="${esc(AT)}">${ic("plus")}Agregar atajo «Mis Finanzas»</a></li>`:""}
+      <li><b>Crea la automatización</b><span>Abre <b>Atajos</b> › <b>Automatización</b> › <b>+</b> <small class="note">(en iOS 27: <b>+</b> › <b>Automatización</b>)</small> › <b>${sms?"Mensaje":"Correo"}</b> › ${sms?`<b>El mensaje contiene</b> › escribe <b id="alPalTxt">${esc(PL[0]||"el nombre de tu banco")}</b>`:`<b>Remitente</b> › el correo de alertas de tu banco`} › <b>Ejecutar inmediatamente</b> › <b>Siguiente</b>.</span>${sms?`<span class="note" id="alPalUna"${PL.length>1?"":" hidden"}>Una por cada palabra: ${PL.map(esc).join(", ")}.</span>`:""}</li>
+      <li><b>${AT?"Elige el atajo":"Pega tu enlace"}</b><span>${AT?`<b>Ejecutar atajo</b> › <b>Mis Finanzas</b> › <b>Listo</b>.`:`Busca <b>Obtener contenido de URL</b>, pega el enlace y toca <b>›</b>: <b>Método POST</b> · <b>Cuerpo: Archivo</b> · <b>Archivo: Entrada del atajo</b> › <b>Listo</b>.`}</span></li>
+    </ol></details>
     <p class="note">Llegan todos los avisos de tu banco: compras, depósitos, transferencias y retiros. Los mensajes sin dinero (como códigos) se ignoran solos.</p>
-    <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`);alWait(via);return}
+    <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`);
+    const pi=$("alPal");if(pi)pi.addEventListener("input",()=>{const L=palList(pi.value),w=$("alPalTxt"),u=$("alPalUna");if(w)w.textContent=L[0]||"el nombre de tu banco";if(u){u.hidden=L.length<2;u.textContent="Una por cada palabra: "+L.join(", ")+"."}});
+    alWait(via);return}
 }
 // la palabra que traen los SMS de cada banco tuyo (sin tildes, como los mandan)
 function bancosSMS(){const L=[];S.cuentas.forEach(c=>{if(c.sys||isCash(c))return;let n=(c.banco||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^banco\s+/i,"").trim();if(/^bac\b/i.test(n))n="BAC";else n=n.split(/\s+/)[0];if(n&&!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n)});return L}
+// palabras que buscan las automatizaciones (editables; por defecto, tus bancos)
+const palList=v=>{const L=[];String(v||"").split(/\s*[,;\n]\s*/).forEach(x=>{x=x.trim().replace(/^["'«“]+|["'»”]+$/g,"").trim();if(x&&!L.some(y=>y.toLowerCase()===x.toLowerCase()))L.push(x)});return L.slice(0,6)};
+const alPal=()=>String(S.cfg.alPal||"").trim()?S.cfg.alPal:bancosSMS().join(", ");
+// la instrucción que se pega en Atajos (Apple Intelligence arma el atajo y su automatización)
+const alTexto=(cuando,que,nom,via)=>`Crea un atajo llamado "Mis Finanzas ${nom}" con una automatización que se active ${cuando}. Debe ejecutarse de inmediato, sin pedir confirmación y sin notificar.
+
+El atajo solo hace una acción: "Obtener contenido de URL" a esta dirección:
+${alLink(via)}
+con método POST y cuerpo JSON con un campo "text" igual al ${que}. No muestres ningún resultado.`;
+function alPrompt(via){const pi=$("alPal"),ri=$("alRem");
+  if(via!=="correo"){const L=palList(pi?pi.value:alPal());if(!L.length){toast("Escribe la palabra que traen los SMS de tu banco");if(pi)pi.focus();return ""}
+    const s=L.join(", ");if(S.cfg.alPal!==s){S.cfg.alPal=s;saveMeta("cfg")}
+    return alTexto(`al recibir un mensaje que contenga ${L.map(x=>`"${x}"`).join(" o ")}${L.length>1?" (un activador por cada palabra)":""}`,"contenido del mensaje recibido","SMS",via)}
+  const r=(ri?ri.value:S.cfg.alRem||"").trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r)){toast("Escribe el correo que te manda las alertas");if(ri)ri.focus();return ""}
+  if(S.cfg.alRem!==r){S.cfg.alRem=r;saveMeta("cfg")}
+  return alTexto(`al recibir un correo de ${r}`,"asunto y el contenido del correo recibido","Correo",via)}
 async function siriPanel(){
   if(!sb||!uid||isDemo()){openPanel(`<h3>Anotar con Siri</h3><p>Para usar Siri necesitas entrar con tu cuenta.</p><button class="btn full" data-act="close">Cerrar</button>`);return}
   if(!S.cfg.alertKey&&!(await newAlertKey(true)))return;const ok=(S.cfg.alertOk||{}).siri,ap=appleDev();
@@ -4076,6 +4102,7 @@ Object.assign(ACT,{
   "al-bancos":()=>{const b=[...document.querySelectorAll("input[name=alB]:checked")].map(x=>x.value),e=v("alExt").trim();if(!b.length&&!e){toast("Elige al menos un banco");return}S.cfg.alBancos=b;S.cfg.alCorreo=e;saveMeta("cfg");alertPanel("gmail",2)},
   "al-gas":async()=>{try{await navigator.clipboard.writeText(gasScript(S.cfg.alertKey));toast("Código copiado")}catch(e){toast("No se pudo copiar")}window.open("https://script.new","_blank")},
   "al-link":async k=>{try{await navigator.clipboard.writeText(alLink(k));toast("Enlace copiado")}catch(e){toast("No se pudo copiar")}},
+"al-prompt":async k=>{const t=alPrompt(k);if(!t)return;try{await navigator.clipboard.writeText(t);toast(appleDev()?"Instrucción copiada. Ahora toca Abrir Atajos.":"Instrucción copiada. Pégala en Atajos en tu iPhone.")}catch(e){toast("No se pudo copiar")}},
   "alert-key":(_,b)=>{if(S.cfg.alertKey&&!confirmBtn(b,"Toca otra vez: la clave anterior deja de servir"))return;newAlertKey()},
   "alert-test":async()=>{try{const r=await fetch(ALERT_URL(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:S.cfg.alertKey,source:"sms",text:"PRUEBA Mis Finanzas: Compra aprobada en CAFE DE PRUEBA por USD 1.00 con tarjeta ****0000 el "+todayStr().split("-").reverse().join("/")})});const j=await r.json();if(!j.ok){toast("No llegó: "+(j.error||r.status));return}closePanel();await pullInbox();show("inicio")}catch(e){toast("Sin conexión")}},
   "copy":async k=>{const t=k==="url"?ALERT_URL():k==="key"?S.cfg.alertKey:gasScript(S.cfg.alertKey);try{await navigator.clipboard.writeText(t);toast("Copiado")}catch(e){toast("No se pudo copiar")}},

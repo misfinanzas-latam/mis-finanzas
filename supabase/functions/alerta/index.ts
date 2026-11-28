@@ -2,6 +2,9 @@
 // Autenticación: clave personal del usuario (se compara su hash SHA-256 con alert_keys).
 // Desplegada con verify_jwt = false porque la llaman Atajos de iPhone y Google Apps Script.
 // Siri («Oye Siri, anota un gasto»): manda los campos monto y en; responde con texto para que Siri confirme.
+// El atajo puede armarlo Apple Intelligence a partir de una instrucción, así que el texto se acepta como
+// texto plano, JSON o formulario, con el campo "text" o con otro nombre (texto, mensaje, contenido…).
+// Un atajo de SMS o correo que llega sin texto es la prueba (▶) desde Atajos: solo marca la conexión.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = {
@@ -24,6 +27,54 @@ function parseMonto(x: string): number | null {
 const usd = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const txt = (t: string, s = 200) => new Response(t, { status: s, headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" } });
 
+// --- cuerpo ---
+const CAMPOS = ["text", "texto", "mensaje", "message", "contenido", "content", "body", "cuerpo", "sms", "alerta", "correo", "email", "asunto", "subject", "msg", "input", "entrada"];
+const RESERVADOS = new Set(["key", "clave", "source", "fuente", "monto", "en", "lugar"]);
+function textoDe(v: unknown, prof = 0): string {
+  if (v == null || prof > 4) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map((x) => textoDe(x, prof + 1).trim()).filter(Boolean).join("\n");
+  if (typeof v === "object") {
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) o[k.trim().toLowerCase()] = x;
+    const pref = CAMPOS.filter((k) => k in o).map((k) => textoDe(o[k], prof + 1).trim()).filter(Boolean);
+    const L = pref.length ? pref : Object.entries(o).filter(([k]) => !RESERVADOS.has(k)).map(([, x]) => textoDe(x, prof + 1).trim()).filter(Boolean);
+    return [...new Set(L)].join("\n");
+  }
+  return "";
+}
+const campo = (o: Record<string, unknown>, ...ks: string[]) => {
+  for (const k of ks) { const x = o[k]; if (x != null && typeof x !== "object" && String(x).trim()) return String(x); }
+  return "";
+};
+// Lo que mande el atajo → campos (en minúsculas) y el texto de la alerta
+async function leerCuerpo(req: Request): Promise<{ o: Record<string, unknown>; text: string }> {
+  const ct = (req.headers.get("content-type") || "").toLowerCase();
+  let o: Record<string, unknown> | null = null, raw = "";
+  if (ct.includes("multipart/form-data")) {
+    const f = await req.formData();
+    o = {};
+    for (const [k, x] of f.entries()) o[k] = typeof x === "string" ? x : await x.text();
+  } else {
+    raw = await req.text();
+    const t = raw.trim();
+    if (ct.includes("json") || /^\{[\s\S]*\}$/.test(t)) {
+      try {
+        const b = JSON.parse(t);
+        o = b && typeof b === "object" && !Array.isArray(b) ? b : { text: b };
+      } catch (_e) { o = null; }
+    } else if (ct.includes("x-www-form-urlencoded") && /=/.test(t)) {
+      o = Object.fromEntries(new URLSearchParams(t));
+    }
+  }
+  if (!o) return { o: {}, text: raw };
+  const low: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(o)) low[k.trim().toLowerCase()] = x;
+  return { o: low, text: textoDe(low) };
+}
+// --- fin cuerpo ---
+
 async function sha256(t: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -35,19 +86,10 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   let key = req.headers.get("x-alert-key") || url.searchParams.get("key") || "";
   let text = "", source = url.searchParams.get("source") || "otro", monto = "", en = "";
-  const ct = req.headers.get("content-type") || "";
   try {
-    if (ct.includes("application/json")) {
-      const b = await req.json();
-      key = String(b.key || key); text = String(b.text || ""); source = String(b.source || source);
-      monto = String(b.monto ?? ""); en = String(b.en ?? b.lugar ?? "");
-    } else if (ct.includes("form")) {
-      const f = await req.formData();
-      key = String(f.get("key") || key); text = String(f.get("text") || ""); source = String(f.get("source") || source);
-      monto = String(f.get("monto") ?? ""); en = String(f.get("en") ?? f.get("lugar") ?? "");
-    } else {
-      text = await req.text();
-    }
+    const c = await leerCuerpo(req);
+    key = campo(c.o, "key", "clave") || key; source = campo(c.o, "source", "fuente") || source;
+    monto = campo(c.o, "monto"); en = campo(c.o, "en", "lugar"); text = c.text;
   } catch (_e) {
     return json({ ok: false, error: "Formato no válido" }, 400);
   }
@@ -64,6 +106,7 @@ Deno.serve(async (req) => {
     nota = "Anotado: " + usd(m) + (lugar ? " en " + lugar : "");
   }
   if (!/^[a-f0-9]{32,128}$/i.test(key)) return json({ ok: false, error: "Clave no válida" }, 401);
+  if (!text && (source === "sms" || source === "correo")) text = "MF-CONEXION " + source; // prueba con ▶ desde Atajos
   if (!text) return json({ ok: false, error: "Falta el texto de la alerta" }, 400);
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
