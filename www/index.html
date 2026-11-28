@@ -797,6 +797,9 @@ nav.tabs button[aria-current=true] svg.i .f{fill-opacity:.3}
 .kp em b{font-weight:700}
 .hn tr.xtra{display:none}.hn.all tr.xtra{display:table-row}.hn tr.more td{text-align:center!important;padding:6px 0;border-bottom:1px solid var(--line)}
 .hn tr.more button{border:0;background:none;color:var(--ink);font:700 13px "Hanken Grotesk",sans-serif;cursor:pointer;padding:8px 14px;border-radius:999px;background:rgb(127 127 127/.1)}
+#hoyBox .it{display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:3px;align-items:center}
+#hoyBox .it>.bub{grid-row:1/3}#hoyBox .it>.tx{grid-column:2;grid-row:1/3}#hoyBox .it>.am{grid-column:3;grid-row:1;justify-self:end;max-width:none}#hoyBox .it>.pay{grid-column:3;grid-row:2;justify-self:end;min-height:34px}
+@media(max-width:380px){#hoyBox .it>.pay{font-size:0!important;width:40px;min-height:40px!important;height:40px;padding:0!important;justify-content:center;border-radius:50%;gap:0}#hoyBox .it>.pay .i{width:19px;height:19px}}
 #incBox .it,#fixBox .it{display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:3px;align-items:center}
 #incBox .it>.bub,#fixBox .it>.bub{grid-row:1/3}#incBox .it>.tx,#fixBox .it>.tx{grid-column:2;grid-row:1/3}
 #incBox .it>.am,#fixBox .it>.am{grid-column:3;grid-row:1;justify-self:end;max-width:none}
@@ -1105,6 +1108,7 @@ tr[data-act]:active td{opacity:.55}.it[role=button]:active{opacity:.7}
     </div>
     <div data-k="presu"><div class="minis"><span id="routeBox"></span><button class="mini" data-act="clip"><span class="mic" style="--c:#0ea5e9" data-ic="copy"></span><span><b>Pegar alerta</b><em>SMS o correo</em></span></button></div></div>
     <div data-k="qa"><div class="minis" id="qa"></div></div>
+    <div id="hoyBox" data-k="hoy"></div>
     <div id="movBox" data-k="mov" data-rep="inc,pag"></div>
     </div>
     <input type="file" id="photo" accept="image/*" capture="environment" hidden>
@@ -1405,7 +1409,7 @@ function freqL(f){if(f.freq==="custom"){const n=Math.max(1,+f.cn||1);return "Cad
 function zOrder(){const O=(S.cfg&&S.cfg.orden)||{};document.querySelectorAll(".zlist").forEach(l=>{const o=O[l.id];if(!o)return;const ch=[...l.querySelectorAll(":scope>[data-k]")],ks=ch.map(e=>e.dataset.k),rep={};
   ch.forEach(e=>{const r=(e.querySelector(":scope>.zc")||e).dataset.rep;if(r)r.split(",").forEach(x=>{if(!ks.includes(x))rep[x]=e.dataset.k})});
   const r=[];o.map(k=>rep[k]||k).forEach(k=>{if(ks.includes(k)&&!r.includes(k))r.push(k)});
-  ks.forEach((k,i)=>{if(r.includes(k))return;const pv=ks.slice(0,i).reverse().find(x=>r.includes(x));r.splice(pv?r.indexOf(pv)+1:0,0,k)});
+  ks.forEach((k,i)=>{if(r.includes(k))return;const nx=ks.slice(i+1).find(x=>r.includes(x)),pv=ks.slice(0,i).reverse().find(x=>r.includes(x));r.splice(nx?r.indexOf(nx):pv?r.indexOf(pv)+1:0,0,k)});
   r.forEach(k=>{const e=l.querySelector(`:scope>[data-k="${k}"]`);if(e)l.appendChild(e)})})}
 let zOpen=[];function zEdit(on){try{getSelection().removeAllRanges()}catch(e){}if(on===document.body.classList.contains("zedit"))return;if(on){zOpen=[...document.querySelectorAll(".zlist details[open]")];zOpen.forEach(d=>{d.dataset.keep=1;d.open=false})}else{zOpen.forEach(d=>{d.open=true;delete d.dataset.keep});zOpen=[]}
   document.body.classList.toggle("zedit",on);$("zDone").hidden=!on;if(on){navigator.vibrate&&navigator.vibrate(15)}}
@@ -1806,6 +1810,25 @@ function renderFijos(){const m=FM,td=todayStr(),mn=MES[+m.slice(5)-1],ml=mn.toLo
   $("fixBox").innerHTML=(gp.length?`<ul class="list">${gp.map(gRow).join("")}</ul>`:S.fijos.length?`<p class="note fxe">${gd.length?"Ya pagaste todo lo de "+ml+".":"Ningún gasto fijo toca en "+ml+"."}</p>`:"")
     +(gd.length?`<details class="fxd"><summary><span>Pagados (${gd.length})</span><b>${fmt(tD)}</b></summary><ul class="list">${gd.map(gRow).join("")}</ul></details>`:"");
   $("fixList").innerHTML=S.fijos.length?fxNext(S.fijos,new Set(gm.map(o=>o.f.id)),m,({f,d})=>`<li><button class="it" data-act="fijo-edit" data-id="${esc(f.id)}">${bub(f.cat)}<span class="tx"><b>${esc(f.nombre)}</b><span>${when(f,d)}</span></span><span class="am">${fmt(num(f.monto))}</span></button></li>`):`<li class="empty">Alquiler, colegiatura, préstamos, plan de celular, seguros: con la frecuencia que tengan.</li>`}
+// ---------- Hoy: ingresos y egresos de hoy (y lo atrasado de este mes), cada uno con su botón
+const lnHecho=l=>!!l.it&&S.items.some(x=>x.id===l.it);
+function hoyItems(){const td=todayStr(),m0=td.slice(0,7),im=ingMes(m0),fm=fijosMes(m0);
+  const I=im.filter(o=>!o.rec&&o.venc<=td),G=fm.filter(o=>!o.pago&&o.venc<=td);
+  const P=(S.cfg.presup||{})[m0],dd=+td.slice(8),dup=(L,l)=>L.some(o=>o.venc===td&&(Math.abs(num(o.f.monto)-num(l.m))<.01||norm(o.f.nombre)===norm(l.n)));
+  const B=P?(P.lines||[]).map((l,i)=>({l,i})).filter(({l})=>+l.d===dd&&num(l.m)>0&&!lnHecho(l)&&!dup(l.t==="i"?im:fm,l)):[];
+  return {I,G,B}}
+function renderHoy(){const td=todayStr(),m0=td.slice(0,7),{I,G,B}=hoyItems(),bi=B.filter(x=>x.l.t==="i"),bg=B.filter(x=>x.l.t!=="i");
+  if(!S.fuentes.length&&!S.fijos.length&&!B.length){$("hoyBox").innerHTML="";return}
+  const tI=I.reduce((t,o)=>t+num(o.f.monto),0)+bi.reduce((t,x)=>t+num(x.l.m),0),tG=G.reduce((t,o)=>t+num(o.f.monto),0)+bg.reduce((t,x)=>t+num(x.l.m),0),n=I.length+G.length+B.length;
+  const cd=v=>v<td?chip("late","Atrasado")+" "+dShort(v):chip("pend","Hoy");
+  const iR=o=>`<li><div class="it" data-act="src-edit" data-id="${esc(o.f.of||o.f.id)}" role="button" tabindex="0">${bub(o.f.tipo)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${cd(o.venc)}</span></span><span class="am">${fmt(num(o.f.monto))}</span><button class="pay pin" data-act="inc-rec" data-id="${o.f.id}|${o.venc}" aria-label="Recibir">${ic("down")}Recibir</button></div></li>`;
+  const gR=o=>`<li><div class="it" data-act="fijo-edit" data-id="${esc(o.f.id)}" role="button" tabindex="0">${bub(o.f.cat)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${cd(o.venc)}</span></span><span class="am">${fmt(num(o.f.monto))}</span><button class="pay pout" data-act="fijo-pay" data-id="${o.f.id}|${o.venc}" aria-label="Pagar">${ic("check")}Pagar</button></div></li>`;
+  const bR=({l,i})=>{const ing=l.t==="i";return `<li><div class="it" data-act="presu-ln" data-id="${m0}|${i}" role="button" tabindex="0">${bubI("trend",ing?"#16a34a":"#7c5cff")}<span class="tx"><b>${esc(l.n)}</b><span>${chip("pend","Hoy")} presupuesto</span></span><span class="am">${fmt(num(l.m))}</span><button class="pay ${ing?"pin":"pout"}" data-act="presu-apl" data-id="${m0}|${i}" aria-label="${ing?"Recibir":"Pagar"}">${ic(ing?"down":"check")}${ing?"Recibir":"Pagar"}</button></div></li>`};
+  let body="";if(I.length||bi.length)body+=`<li class="subh">Ingresos</li>`+I.map(iR).join("")+bi.map(bR).join("");if(G.length||bg.length)body+=`<li class="subh">Egresos</li>`+G.map(gR).join("")+bg.map(bR).join("");
+  let nx="";if(!n){const up=[];[m0,shift(m0,1)].forEach(m=>{ingMes(m).forEach(o=>{if(!o.rec&&o.venc>td)up.push({n:o.f.nombre,d:o.venc,m:num(o.f.monto),i:1})});fijosMes(m).forEach(o=>{if(!o.pago&&o.venc>td)up.push({n:o.f.nombre,d:o.venc,m:num(o.f.monto)})})});
+    up.sort((a,b)=>a.d.localeCompare(b.d));if(up[0])nx=` Lo próximo: <b>${esc(up[0].n)}</b>, ${dShort(up[0].d)} (${up[0].i?"+":"−"}${fmt(up[0].m)}).`}
+  const dia=DIAS[new Date(td+"T12:00:00").getDay()];
+  $("hoyBox").innerHTML=`<details class="zone" data-z="hoy" data-def="1" style="--zc:#2563eb">${zsum("cal","Hoy · "+dia+" "+(+td.slice(8)),n?[tI?"Recibir "+fmt0(tI):"",tG?"Pagar "+fmt0(tG):""].filter(Boolean).join(" · "):"Nada programado","")}<div class="zb">${n?`<ul class="list">${body}</ul>`:`<p class="note fxe">Nada para recibir ni pagar hoy.${nx}</p>`}</div></details>`}
 // ---------- lo que hay detrás de un número: movimientos que se tocan para editarlos
 const isMes=id=>/^\d{4}-\d{2}$/.test(id||"");
 const perXs=id=>isMes(id)?inMonth(id):(isRange()?agg(RG()):agg(month)).xs;
@@ -1988,6 +2011,7 @@ function render0(){ensureCash();
   if($("histSub"))$("histSub").textContent=all.length?all.length+" movimientos":"Aún no hay movimientos";
   $("aiNote").textContent="";$("aiNote").hidden=true;
   renderMov(aR);
+  renderHoy();
   {const F=trfFold(all.filter(x=>x.fecha)).slice(0,10);
    $("movBox").innerHTML=`<details class="zone" data-z="mov" data-def="1" style="--zc:#2563eb">${zsum("clock","Movimientos recientes",F.length?"Ingresos, gastos y transferencias":"Aún no hay movimientos","")}<div class="zb">${F.length?movHTML(F):`<p class="empty">Anota tu primer gasto o ingreso con el botón +.</p>`}${F.length?`<button class="btn full" data-act="go-hist" style="margin-top:10px">Ver todo el historial</button>`:""}</div></details>`}
   // resumen
@@ -2099,7 +2123,7 @@ function setTipo(t){
   $("fLugar").placeholder=t==="ingreso"?"Ej. Quincena noviembre":"Ej. Super Selectos Escalón";
 }
 function openSheet(x,img){
-  editing=x&&x.id?x.id:null;const v=x||{};pendCtx=null;$("fDel").textContent="Eliminar";$("fCta").innerHTML=ctaOpts(S.cuentas,"",S.cuentas.length?null:"Sin cuenta");$("fCtaL").hidden=!S.cuentas.length;scanCtx=null;pendFijo=null;pendPla=null;$("scanInfo").hidden=true;
+  editing=x&&x.id?x.id:null;const v=x||{};pendCtx=null;$("fDel").textContent="Eliminar";$("fCta").innerHTML=ctaOpts(S.cuentas,"",S.cuentas.length?null:"Sin cuenta");$("fCtaL").hidden=!S.cuentas.length;scanCtx=null;pendFijo=null;pendPla=null;pendLn=null;$("scanInfo").hidden=true;
   $("fFuente").innerHTML=`<option value="">Otra / sin registrar</option>`+S.fuentes.map(f=>`<option value="${f.id}">${esc(f.nombre)} · ${esc(f.tipo)}</option>`).join("");
   setTipo(v.tipo||"gasto");
   $("fTitle").textContent=editing?"Editar movimiento":v.tipo==="ingreso"?"Nuevo ingreso":"Nuevo gasto";
@@ -2130,14 +2154,15 @@ $("form").onsubmit=e=>{
   if(old&&old.origen)it.origen=old.origen;if(mon)it.mon=mon;
   {const pl=pendPla&&it.tipo==="ingreso"&&it.fuente===pendPla.f?pendPla.p:old&&old.tipo==="ingreso"&&it.tipo==="ingreso"?old.pla:null;if(pl)it.pla=pl}if(it.tipo==="gasto"&&dedCat(it.cat)&&!$("fDed").checked)it.ded=false;
   if(pendCtx){it.origen="alerta";finishPend(it)}else if(scanCtx&&!old)it.origen="ticket";
-  const wasEdit=!!editing;closeSheet();putItem(it);
+  const wasEdit=!!editing,pl=pendLn;closeSheet();putItem(it);
+  if(pl&&!wasEdit){const P=(S.cfg.presup||{})[pl.m],l=P&&P.lines[pl.i];if(l){l.it=it.id;saveMeta("cfg");render()}}pendLn=null;
   if(it.fecha.slice(0,7)!==month){month=it.fecha.slice(0,7);render()}
   toast(wasEdit?"Cambios guardados":"Guardado: "+fmt(it.monto));if(!wasEdit&&it.tipo==="ingreso")confetti(30);
   const cN=it.cuenta&&it.tipo!=="ingreso"&&S.cuentas.find(c=>c.id===it.cuenta);if(cN&&!isTC(cN)&&ctaSaldo(cN)<-.004)setTimeout(()=>justPanel(cN.id),700);
 };
 
 // ---------- escaneo de ticket (lectura local en el teléfono)
-let ocrWorker=null,ocrProg=null,scanTok=0,scanCtx=null,pendFijo=null,pendPla=null;
+let ocrWorker=null,ocrProg=null,scanTok=0,scanCtx=null,pendFijo=null,pendPla=null,pendLn=null;
 const abs=p=>new URL(p,location.href).href;
 function loadScript(src){return new Promise((ok,ko)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=()=>ko(new Error("No se pudo cargar el lector"));document.head.appendChild(t)})}
 async function getWorker(){
@@ -3260,6 +3285,7 @@ const ACT={
   "presu-ln-del":id=>{const [m,i]=id.split("|"),P=S.cfg.presup[m];if(!P||!P.lines[+i])return;const l=P.lines.splice(+i,1)[0];presuTot(P);saveMeta("cfg");closePanel();render();
     toast("Línea quitada","Deshacer",()=>{P.lines.splice(+i,0,l);presuTot(P);saveMeta("cfg");render()})},
   "presu-view":m=>presuView(m),
+  "presu-apl":id=>{const [m,i]=id.split("|"),P=(S.cfg.presup||{})[m],l=P&&P.lines[+i];if(!l)return;openSheet({tipo:l.t==="i"?"ingreso":"gasto",monto:num(l.m),lugar:l.n,fecha:todayStr()});pendLn={m,i:+i}},
   "hoja-more":(id,b)=>{const t=b.closest("table");if(t){t.classList.add("all");b.closest("tr").remove()}},
   "hist-more":()=>{histN+=100;MEMO=new Map();try{renderMov()}finally{MEMO=null}},
   "esc-sel":id=>{escSel=id;renderProy()},
