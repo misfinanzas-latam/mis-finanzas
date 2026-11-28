@@ -49,7 +49,7 @@ const BANCOS: Record<string, string> = {
   "Promerica": "promerica", "Banco Hipotecario": "bancohipotecario", "Banco Atlántida": "bancoatlantida", "Banco Azul": "bancoazul",
   "Banco Industrial": "bi.com.sv", "Fedecrédito": "fedecredito",
 };
-const PALABRAS = "{compra transaccion transacción consumo cargo retiro debito débito abono pago autorizada aprobada deposito depósito acreditado acreditada acreditamos recibiste recibida recibido transferencia remesa planilla}";
+const PALABRAS = "{compra transaccion transacción consumo cargo retiro debito débito abono pago autorizada aprobada deposito depósito acreditado acreditada acreditamos recibiste recibida recibido transferencia remesa planilla enviaste envio envío traslado cajero comision comisión reversion reversión reverso devolucion devolución reembolso interes interés intereses}";
 
 const dec = (d: string) => { try { return new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))); } catch (_e) { return ""; } };
 // deno-lint-ignore no-explicit-any
