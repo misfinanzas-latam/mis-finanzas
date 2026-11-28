@@ -545,6 +545,7 @@ h2.h2i>.i{width:34px!important;height:34px!important;padding:7px;border-radius:1
 .alopt::after{content:"›";margin-left:auto;font-size:22px;color:var(--mut)}
 .aladv{margin-top:14px}.aladv summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}
 .alprog{display:flex;gap:6px;margin:0 0 6px}.alprog i{flex:1;height:5px;border-radius:3px;background:var(--pl)}.alprog i.on{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.al3 li{display:flex;flex-direction:column;gap:6px}.al3 li>span{color:var(--ink)}.al3 li .btn{margin-top:2px}.al3 li .note{margin:0}
 .alsteps{counter-reset:s;list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:10px}
 .alsteps li{counter-increment:s;position:relative;padding-left:40px;min-height:28px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .alsteps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--gk)}
@@ -3617,6 +3618,7 @@ function siriItem(r){let o=null;try{o=JSON.parse(String(r.text||"").replace(/^MF
   let d=new Date(r.created_at||Date.now());if(isNaN(d))d=new Date();
   return {id,cuenta:c?c.id:"",tipo:"gasto",monto:Math.round(m*100)/100,lugar:en?en[0].toUpperCase()+en.slice(1):"Gasto por Siri",fecha:d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),
     cat:(en&&catFor(en))||"Otros",nota:"",fuente:"",ts:d.getTime(),fijo:"",venc:"",dte:"",origen:"siri"}}
+const sinDinero=t=>{const l=norm(t||"");return !/\d/.test(l)||(!/(\$|usd|us\$|dolar|monto|compra|pago|transfer|deposit|abono|retiro|cargo|debito|credito|consumo|envio|remesa)/.test(l))||(/(codigo|clave|token|contrasena|otp|verificacion|pin)\b/.test(l)&&!/(\$|usd|monto)\s*\d/.test(l))};
 // ---------- alertas repetidas: misma hora, mismo monto, mismo lugar → una sola; y lo ya anotado no se vuelve a avisar
 const nrmL=s=>norm(s||"").replace(/[^a-z0-9]/g,"");
 const mismoLugar=(a,b)=>{const x=nrmL(a),y=nrmL(b);return !!x&&!!y&&(x===y||(x.length>3&&y.length>3&&(x.includes(y)||y.includes(x))))};
@@ -3658,7 +3660,7 @@ async function pullInbox(){
   try{const {data,error}=await sb.from("inbox").select("id,source,text,created_at").eq("user_id",uid).order("id").limit(200);
     if(!error&&data&&data.length){let add=0,ok=0,uni=0;const sv=[];R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{
       if(r.source==="siri"){if(!R.cfg.alertOk.siri){R.cfg.alertOk.siri=todayStr();ok++}const it=siriItem(r);if(it&&!sv.some(x=>x.id===it.id))sv.push(it);return}
-      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;if(pendAdd(p,R).k==="new")add++;else uni++}});
+      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;if(pendAdd(p,R).k==="new")add++;else uni++}});
       if(ok){saveMeta("cfg");if(!add&&!sv.length)toast("¡Alertas conectadas!")}
       if(add||uni)saveMeta("pend");if(add)toast(add===1?"Llegó 1 alerta de tu banco":"Llegaron "+add+" alertas de tu banco");
       if(sv.length){sv.forEach(it=>{R.items.push(it);writeDoc(it.id,it,1)});render();const t=sv[sv.length-1];
@@ -3759,8 +3761,8 @@ async function alertPanel(via,paso){
     <h4 style="margin:14px 0 8px">¿Dónde te llegan las alertas?</h4>
     <div class="alopts">
       <button class="alopt" data-act="al-go" data-id="gmail|1" style="--c:#ea4335">${bubI("inbox","#ea4335")}<span><b>Correo en Gmail</b><em>Un toque con tu cuenta de Google</em></span></button>
-      <button class="alopt" data-act="al-go" data-id="sms|1" style="--c:#16a34a">${bubI("bell","#16a34a")}<span><b>SMS en iPhone</b><em>2 pasos con la app Atajos</em></span></button>
-      <button class="alopt" data-act="al-go" data-id="correo|1" style="--c:#2563eb">${bubI("inbox","#2563eb")}<span><b>Correo en la app Mail de iPhone</b><em>2 pasos con la app Atajos</em></span></button>
+      <button class="alopt" data-act="al-go" data-id="sms|1" style="--c:#16a34a">${bubI("bell","#16a34a")}<span><b>SMS en iPhone</b><em>Una vez, con la app Atajos</em></span></button>
+      <button class="alopt" data-act="al-go" data-id="correo|1" style="--c:#2563eb">${bubI("inbox","#2563eb")}<span><b>Correo en la app Mail de iPhone</b><em>Una vez, con la app Atajos</em></span></button>
       <button class="alopt" data-act="paste-open" style="--c:#8b5cf6">${bubI("copy","#8b5cf6")}<span><b>Pegar a mano</b><em>Sin configurar nada</em></span></button>
     </div>
     <details class="aladv"><summary>Opciones avanzadas</summary><span class="note">Dirección</span><div class="code">${esc(ALERT_URL())}</div><span class="note">Tu clave (no la compartas)</span><div class="code">${esc(S.cfg.alertKey)}</div>
@@ -3795,22 +3797,21 @@ async function alertPanel(via,paso){
     <p class="note">Es normal: el código es tuyo y vive en tu cuenta. Solo lee los correos de tus bancos; nadie más lo ve.</p>
     ${(S.cfg.alertOk||{}).gmail?`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Tus alertas de Gmail llegan solas cada 5 minutos.</span></div>`:`<div class="alwait" id="alWait"><i></i><span>Esperando la conexión… vuelve aquí después de tocar Permitir.</span></div>`}
     <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`);alWait("gmail");return}
-  if((via==="sms"||via==="correo")&&paso===1){const sms=via==="sms";openPanel(`${alHead("Copia tu enlace personal",1,2)}
-    <p>Este enlace manda tus ${sms?"SMS":"correos"} del banco a tu app. Es solo tuyo: no lo compartas.</p>
-    <button class="btn yel full" data-act="al-link" data-id="${via}">${ic("copy")}Copiar mi enlace</button>
-    <button class="btn full" data-act="al-go" data-id="${via}|2" style="margin-top:8px">Siguiente ›</button>`);return}
-  if((via==="sms"||via==="correo")&&paso===2){const sms=via==="sms";openPanel(`${alHead("Crea la automatización en Atajos",2,2)}
-    <ol class="alsteps">
-      <li>Abre la app <b>Atajos</b> › pestaña <b>Automatización</b> › <b>+</b>.</li>
-      <li>Elige <b>${sms?"Mensaje":"Correo"}</b>. ${sms?`En <b>El mensaje contiene</b> escribe <b>compra</b> (o una palabra que siempre traen tus alertas).`:`En <b>Remitente</b> elige el correo de alertas de tu banco.`}</li>
-      <li>Marca <b>Ejecutar inmediatamente</b> › <b>Siguiente</b> › <b>Nueva automatización en blanco</b>.</li>
-      <li>Agrega la acción <b>Obtener contenido de URL</b> y en <b>URL</b> pega tu enlace.</li>
-      <li>Toca la flechita <b>›</b> de la acción: <b>Método: POST</b> · <b>Cuerpo de la solicitud: Archivo</b> · en <b>Archivo</b> elige <b>Entrada del atajo</b>.</li>
-      <li>Toca <b>Listo</b>.</li>${sms?`<li>Para tus <b>depósitos</b>, repite con la palabra <b>deposito</b> (y otra con <b>abono</b> si tu banco la usa).</li>`:""}</ol>
-    <button class="btn sm" data-act="al-link" data-id="${via}">${ic("copy")}Copiar mi enlace otra vez</button>
-    ${(S.cfg.alertOk||{})[via]?`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Ya recibimos alertas por esta vía.</span></div>`:`<div class="alwait" id="alWait"><i></i><span>Se pondrá en verde con tu próxima alerta del banco.</span></div>`}
+  if(via==="sms"||via==="correo"){const sms=via==="sms",ap=appleDev(),AT=CFG.atajoAlerta||"",bk=bancosSMS(),ok=(S.cfg.alertOk||{})[via];
+    openPanel(`<h3>${sms?"Alertas por SMS":"Alertas de la app Mail"}</h3><button class="lnk" data-act="al-go" data-id="menu" style="margin:-4px 0 8px">‹ Otras formas</button>
+    <p class="note" style="margin-top:0">Se hace una sola vez en la app <b>Atajos</b> del iPhone. Después, cada aviso de tu banco llega solo.</p>
+    <ol class="alsteps al3">
+      <li><b>Copia tu enlace</b><button class="btn yel full" data-act="al-link" data-id="${via}">${ic("copy")}Copiar mi enlace</button></li>
+      ${AT?`<li><b>Agrega el atajo listo</b><span>Cuando te lo pida, pega tu enlace.</span><a class="btn full" href="${esc(AT)}">${ic("plus")}Agregar atajo «Mis Finanzas»</a></li>`:""}
+      <li><b>Crea la automatización</b><span>${ap?`<a class="lnk" href="shortcuts://">Abre Atajos</a>`:"Abre <b>Atajos</b>"} › <b>Automatización</b> › <b>+</b> › <b>${sms?"Mensaje":"Correo"}</b> › ${sms?`<b>El mensaje contiene</b> › escribe <b>${esc(bk[0]||"el nombre de tu banco")}</b>`:`<b>Remitente</b> › el correo de alertas de tu banco`} › <b>Ejecutar inmediatamente</b> › <b>Siguiente</b>.</span>${sms&&bk.length>1?`<span class="note">Una por banco: ${bk.map(esc).join(", ")}.</span>`:""}</li>
+      <li><b>${AT?"Elige el atajo":"Pega tu enlace"}</b><span>${AT?`<b>Ejecutar atajo</b> › <b>Mis Finanzas</b> › <b>Listo</b>.`:`Busca <b>Obtener contenido de URL</b>, pega el enlace y toca <b>›</b>: <b>Método POST</b> · <b>Cuerpo: Archivo</b> · <b>Archivo: Entrada del atajo</b> › <b>Listo</b>.`}</span></li>
+    </ol>
+    ${ok?`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Ya recibimos tus avisos por esta vía.</span></div>`:`<div class="alwait" id="alWait"><i></i><span>Se pone en verde con tu próximo aviso del banco.</span></div>`}
+    <p class="note">Llegan todos los avisos de tu banco: compras, depósitos, transferencias y retiros. Los mensajes sin dinero (como códigos) se ignoran solos.</p>
     <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`);alWait(via);return}
 }
+// la palabra que traen los SMS de cada banco tuyo (sin tildes, como los mandan)
+function bancosSMS(){const L=[];S.cuentas.forEach(c=>{if(c.sys||isCash(c))return;let n=(c.banco||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^banco\s+/i,"").trim();if(/^bac\b/i.test(n))n="BAC";else n=n.split(/\s+/)[0];if(n&&!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n)});return L}
 async function siriPanel(){
   if(!sb||!uid||isDemo()){openPanel(`<h3>Anotar con Siri</h3><p>Para usar Siri necesitas entrar con tu cuenta.</p><button class="btn full" data-act="close">Cerrar</button>`);return}
   if(!S.cfg.alertKey&&!(await newAlertKey(true)))return;const ok=(S.cfg.alertOk||{}).siri,ap=appleDev();
