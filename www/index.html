@@ -1941,7 +1941,7 @@ function notifPanel(){const r=REC(),row=(act,icn,col,t,sub)=>`<button class="nro
   ${row("arq-set","check","#16a34a","Arqueo semanal",r.arq?`${DIAS[r.arqDia][0].toUpperCase()+DIAS[r.arqDia].slice(1)} a las ${r.arqHora}`:"Apagado")}
   ${row("presu-set","trend","#7c5cff","Presupuesto del mes siguiente",r.presu?`Cada día 30 a las ${r.presuHora}`:"Apagado")}</div>
   <div class="ngrp"><span class="ngh">De tu banco</span>
-  ${row("alert-setup","bell","#e11d48","Alertas automáticas",S.cfg.alertKey?"Configuradas":"SMS o correo del banco")}
+  ${row("alert-setup","bell","#e11d48","Alertas automáticas",S.cfg.alertKey?"Configuradas":androidDev()?"Correo del banco":"SMS o correo del banco")}
   ${row("paste-alert","inbox","#7c5cff","Pegar alerta","Del portapapeles")}</div>
   <div class="ngrp"><span class="ngh">Accesos directos</span>
   ${row("scut","camera","#f59e0b","Ícono para escanear","Directo a la cámara")}</div>
@@ -3751,18 +3751,19 @@ function instalar() {
   Logger.log(ok ? "¡Listo! Ya puedes volver a la app." : "No se pudo conectar. Revisa la clave en la app.");
 }`};
 let alPoll=null;
-function alStatus(){const o=S.cfg.alertOk||{},C=[["gmail","Gmail"],["sms","SMS iPhone"],["correo","Mail iPhone"]];return `<div class="alst">${C.map(([k,l])=>`<span class="${o[k]?"on":""}">${o[k]?ic("check"):""}${l}${o[k]?"":" · sin conectar"}</span>`).join("")}</div>`}
+function alStatus(){const o=S.cfg.alertOk||{},C=androidDev()?[["gmail","Gmail"]]:[["gmail","Gmail"],["sms","SMS iPhone"],["correo","Mail iPhone"]];return `<div class="alst">${C.map(([k,l])=>`<span class="${o[k]?"on":""}">${o[k]?ic("check"):""}${l}${o[k]?"":" · sin conectar"}</span>`).join("")}</div>`}
 function alWait(k){clearInterval(alPoll);alPoll=setInterval(async()=>{let w=$("alWait");if(!w){clearInterval(alPoll);return}await pullInbox();w=$("alWait");if(w&&(S.cfg.alertOk||{})[k]){clearInterval(alPoll);w.outerHTML=`<div class="alok">${ic("check")}<b>¡Conectado!</b><span>Desde ahora tus alertas llegan solas a “Por revisar”.</span></div>`;confetti&&confetti()}},5000)}
 const alHead=(t,n,tot)=>`<button class="lnk" data-act="al-go" data-id="menu" style="margin:-4px 0 6px">‹ Volver</button><div class="alprog">${Array.from({length:tot},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</div><span class="note">Paso ${n} de ${tot}</span><h3 style="margin-top:2px">${t}</h3>`;
 async function alertPanel(via,paso){
+  if(androidDev()&&(via==="sms"||via==="correo"))via="menu"; // en Android las alertas llegan solo por correo
   if(!sb||!uid){openPanel(`<h3>Alertas del banco</h3><p>Para recibirlas solas necesitas entrar con tu cuenta. Mientras tanto puedes <b>pegarlas a mano</b>.</p><button class="btn yel full" data-act="paste-open">${ic("inbox")}Pegar una alerta</button><button class="btn full" data-act="close" style="margin-top:8px">Cerrar</button>`);return}
   if(!S.cfg.alertKey&&!(await newAlertKey(true)))return;
   if(!via||via==="menu"){openPanel(`<h3>Alertas del banco</h3><p class="note" style="margin-top:-6px">Cada compra o depósito que te avise tu banco llega solo a <b>Por revisar</b>; tú solo confirmas el concepto.</p>${alStatus()}
     <h4 style="margin:14px 0 8px">¿Dónde te llegan las alertas?</h4>
     <div class="alopts">
       <button class="alopt" data-act="al-go" data-id="gmail|1" style="--c:#ea4335">${bubI("inbox","#ea4335")}<span><b>Correo en Gmail</b><em>Un toque con tu cuenta de Google</em></span></button>
-      <button class="alopt" data-act="al-go" data-id="sms|1" style="--c:#16a34a">${bubI("bell","#16a34a")}<span><b>SMS en iPhone</b><em>Atajos lo crea por ti</em></span></button>
-      <button class="alopt" data-act="al-go" data-id="correo|1" style="--c:#2563eb">${bubI("inbox","#2563eb")}<span><b>Correo en la app Mail de iPhone</b><em>Atajos lo crea por ti</em></span></button>
+      ${androidDev()?"":`<button class="alopt" data-act="al-go" data-id="sms|1" style="--c:#16a34a">${bubI("bell","#16a34a")}<span><b>SMS en iPhone</b><em>Atajos lo crea por ti</em></span></button>
+      <button class="alopt" data-act="al-go" data-id="correo|1" style="--c:#2563eb">${bubI("inbox","#2563eb")}<span><b>Correo en la app Mail de iPhone</b><em>Atajos lo crea por ti</em></span></button>`}
       <button class="alopt" data-act="paste-open" style="--c:#8b5cf6">${bubI("copy","#8b5cf6")}<span><b>Pegar a mano</b><em>Sin configurar nada</em></span></button>
     </div>
     <details class="aladv"><summary>Opciones avanzadas</summary><span class="note">Dirección</span><div class="code">${esc(ALERT_URL())}</div><span class="note">Tu clave (no la compartas)</span><div class="code">${esc(S.cfg.alertKey)}</div>
@@ -3926,6 +3927,7 @@ $("mfaForm").onsubmit=async e=>{e.preventDefault();const code=$("mfaCode").value
   catch(err){$("mfaMsg").textContent=/fetch|network|load failed/i.test((err&&err.message)||"")?"Sin conexión a internet.":"Código incorrecto o vencido. Usa el código nuevo.";$("mfaCode").value="";$("mfaCode").focus()}
   btn.disabled=false};
 // Dispositivo: en iPhone, iPad y Mac el código se guarda en "Contraseñas" con un toque y el teclado lo sugiere solo.
+const androidDev=()=>{try{if(navigator.userAgentData&&navigator.userAgentData.platform==="Android")return true}catch(e){}return /Android/i.test(navigator.userAgent||"")};
 const appleDev=()=>/iPhone/.test(navigator.userAgent)?"iPhone":/iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)?"iPad":/Macintosh/.test(navigator.userAgent)?"Mac":"";
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
 async function mfaPanel(){
