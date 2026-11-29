@@ -35,7 +35,7 @@
 .chip .i{width:13px;height:13px;stroke-width:3}
 .chip.ok{color:var(--grn);background:color-mix(in srgb,var(--grn) 14%,transparent)}
 .chip.late{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
-.chip.pend{color:light-dark(#a15c00,#ffc266);background:color-mix(in srgb,#f59e0b 18%,transparent)}
+.chip.pend{color:light-dark(#a15c00,#ffc266);background:color-mix(in srgb,#f59e0b 18%,transparent)}.chip.wait{color:#0ea5e9;background:color-mix(in srgb,#0ea5e9 14%,transparent)}.chip.wait svg{animation:spin 2.4s linear infinite}
 .h2i{display:flex;align-items:center;gap:10px}.h2i>.i{color:var(--mut);width:22px;height:22px}
 .qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .qa button{background:var(--card);border:0;border-radius:16px;box-shadow:var(--sh);min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:600 14px "Hanken Grotesk",sans-serif;color:var(--ink);cursor:pointer;padding:8px 4px}
@@ -1724,7 +1724,7 @@ function ajPanel(){PNAV=0;
   ${G("Perfil",[row("aj-foto","cam","#f97316",S.cfg.foto?"Cambiar foto":"Poner mi foto"),S.cfg.foto?row("aj-foto-x","minus","#94a3b8","Quitar foto"):"",row("set-name","user","#0ea5e9","Nombre",esc(S.cfg.nombre||"")),
     row("set-theme","spark","#a855f7","Colores de la app",esc(THEMES[curTheme][0]),"",`<span class="ajsw" style="background:${swatch(curTheme)}"></span>`)])}
   ${G("Alertas",[row("notif","bell","#ef4444","Notificaciones y alertas",(S.cfg.rec||{}).push?"Activas":""),row("siri","mic","#6366f1","Anotar con Siri",(S.cfg.alertOk||{}).siri?"Activo":"")])}
-  ${G("Seguridad",[row("set-pin","lock","#10b981","PIN de acceso",on(S.cfg.pinHash)),S.cfg.pinHash&&!isDemo()&&bioOK()?row("aj-bio","lock","#14b8a6","Face ID o huella",on(bioId())):"",
+  ${G("Seguridad",[row("set-pin","lock","#10b981","PIN de acceso",on(S.cfg.pinHash)),S.cfg.pinHash&&!isDemo()&&bioOK()?row("aj-bio","lock","#14b8a6","Face ID o huella",on(bioId())):"",S.cfg.pinHash&&!isDemo()?row("aj-gr","clock","#0ea5e9","Pedir otra vez",grTx(graceMs())):"",
     userMail&&sb&&!isDemo()?row("mfa","shield","#3b82f6","Verificación en dos pasos",mfaOn?"Activada":""):"",userMail?row("sign-out-all","devices","#64748b","Cerrar sesión en todos los equipos"):""])}
   ${G("Más",[row("aj-zedit","swap","#f59e0b","Ordenar secciones"),isDemo()?"":row("aj-demo","dots","#8b5cf6","Ver con datos de ejemplo"),
     `<a class="ajr" href="privacy.html" target="_blank" rel="noopener"><span class="aji" style="background:#64748b">${ic("info")}</span><span class="ajt">Política de privacidad</span><i class="ajc" aria-hidden="true">›</i></a>`,
@@ -1886,7 +1886,7 @@ function trfPanel(from){if(S.cuentas.length<2){toast("Necesitas al menos 2 cuent
 
 // ---------- recordatorios
 const VAPID="BBXe1s3GZW-pNkqu8kTFHoTclY5dRa_24tT440axK-yaAJVfKtAL2hLKxSW2e5MSPpBgj1-eCG4XV67CzMwLp6c";
-const REC=()=>Object.assign({on:true,min:3,am:"07:00",pm:"21:00",dia:true,sem:true,mes:true,arq:true,arqDia:6,arqHora:"10:00",presu:true,presuHora:"09:00",montos:false},S.cfg.rec||{});
+const REC=()=>Object.assign({on:true,min:3,am:"07:00",pm:"21:00",dia:true,sem:true,mes:true,arq:true,arqDia:6,arqHora:"10:00",presu:true,presuHora:"09:00",montos:false,alertas:true},S.cfg.rec||{});
 const bolsa=()=>{const r=S.cfg.rec||{};return S.cuentas.find(c=>c.id===r.bolsa)||cashAcc()||S.cuentas.find(c=>/cartera|bolsa|billetera/i.test((c.nombre||"")+" "+(c.banco||"")))||S.cuentas.find(c=>isCash(c))};
 function sugBolsa(){const b=bolsa();if(!b)return null;const s=ctaSaldo(b),td=todayStr(),d0=new Date(td+"T12:00");d0.setDate(d0.getDate()-30);const desde=d0.toISOString().slice(0,10);
   const g=S.items.filter(x=>x.cuenta===b.id&&x.tipo!=="ingreso"&&x.tipo!=="ajuste"&&x.fecha>=desde&&x.fecha<=td),first=g.reduce((m,x)=>x.fecha<m?x.fecha:m,td),dias=Math.max(7,Math.round((Date.parse(td)-Date.parse(first))/864e5)+1),prom=g.reduce((t,x)=>t+num(x.monto),0)/dias,sug=Math.max(10,Math.ceil((prom*7-Math.max(s,0))/5)*5);
@@ -1942,10 +1942,20 @@ function notifPanel(){const r=REC(),row=(act,icn,col,t,sub)=>`<button class="nro
   ${row("presu-set","trend","#7c5cff","Presupuesto del mes siguiente",r.presu?`Cada día 30 a las ${r.presuHora}`:"Apagado")}</div>
   <div class="ngrp"><span class="ngh">De tu banco</span>
   ${row("alert-setup","bell","#e11d48","Alertas automáticas",S.cfg.alertKey?"Configuradas":androidDev()?"Correo del banco":"SMS o correo del banco")}
+  ${row("avisos-set","swap","#f97316","Aviso de movimientos",!r.alertas?"Apagado":r.push?"Uno por movimiento":"Activa las notificaciones")}
   ${row("paste-alert","inbox","#7c5cff","Pegar alerta","Del portapapeles")}</div>
   <div class="ngrp"><span class="ngh">Accesos directos</span>
   ${row("scut","camera","#f59e0b","Ícono para escanear","Directo a la cámara")}</div>
   <button class="btn full" data-act="close" style="margin-top:10px">Cerrar</button>`)}
+function avisosPanel(){const r=REC(),and=androidDev();openPanel(`<h3>Aviso de movimientos</h3><p class="note" style="margin-top:-6px">Cuando llegan las alertas de tu banco, la app las une y te manda <b>un solo aviso</b> con el resultado: una transferencia, una compra o un depósito.</p>
+  <label class="ck"><input type="checkbox" id="avOn"${r.alertas?" checked":""}> Avisarme de cada movimiento nuevo</label>
+  <label class="ck"><input type="checkbox" id="avMon"${r.montos?" checked":""}> Mostrar montos en la pantalla bloqueada</label>
+  ${r.push?"":`<p class="note"><b>Activa las notificaciones</b> en <b>Recordatorios</b> para recibir los avisos.</p>`}
+  <details class="aladv"><summary>Para no recibir avisos repetidos</summary><ol class="alsteps">
+    ${and?"":`<li><b>Atajos:</b> en la automatización, apaga <b>Notificar al ejecutar</b> si aparece.</li>
+    <li><b>Mensajes:</b> desliza la conversación del banco y toca <b>Ocultar alertas</b>. Revisa que los movimientos sigan llegando a la app.</li>`}
+    <li><b>Gmail:</b> apaga las notificaciones de los correos del banco; la app los sigue leyendo.</li></ol></details>
+  <div class="g2"><button class="btn full" data-act="notif">Atrás</button><button class="btn solid full" data-act="avisos-save">${ic("check")}Guardar</button></div>`)}
 function arqPanel(){const r=REC();openPanel(`<h3>Arqueo semanal</h3><p class="note" style="margin-top:-6px">Un aviso para contar tu dinero y consolidar las cuentas.</p>
   <label class="ck"><input type="checkbox" id="aOn"${r.arq?" checked":""}> Avisarme cada semana</label>
   <div class="g2"><label class="f">Día<select id="aDia">${opts(DIAS.map((d,i)=>[String(i),d[0].toUpperCase()+d.slice(1)]),String(r.arqDia))}</select></label><label class="f">Hora<input id="aHora" type="time" value="${r.arqHora}"></label></div>
@@ -3027,6 +3037,18 @@ $("panelBody").addEventListener("change",e=>{if(e.target.id==="eAh"||e.target.da
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const pinKey=pin=>(S.cfg.salt||"")+":"+(uid||"local")+":"+pin;
 function showLock(){if(!R.cfg.pinHash||isDemo()){unlocked=true;$("lock").hidden=true;return}unlocked=false;pinBuf="";$("lkHi").textContent=R.cfg.nombre?"Hola, "+R.cfg.nombre:"Hola";$("lkMsg").textContent="";drawDots();$("lock").hidden=false;closeSheet();if(!mfaEnr)closePanel();$("bioBtn").hidden=!bioId();if(bioId())setTimeout(()=>bioUnlock(true),350)}
+// «Pedir otra vez»: lo elige cada quien en su teléfono. Sin elegir: 2 min en segundo plano y siempre al abrir (como antes).
+const GRK=()=>"mf.gr."+(uid||"local"),ULK=()=>"mf.ult."+(uid||"local");
+const graceSel=()=>{try{const v=localStorage.getItem(GRK());return v==null||!isFinite(+v)?null:+v}catch(e){return null}};
+const graceMs=()=>{const g=graceSel();return g==null?120000:g};
+const recienUsada=()=>{const g=graceSel();if(!g)return false;try{const t=+localStorage.getItem(ULK())||0;return t>0&&Date.now()-t<g}catch(e){return false}};
+const ultimoUso=()=>{if(unlocked&&R.cfg.pinHash&&!isDemo())try{localStorage.setItem(ULK(),String(Date.now()))}catch(e){}};
+const GRO=[[0,"Siempre que abras la app"],[120000,"Si la dejas más de 2 min"],[900000,"Si la dejas más de 15 min"],[3600000,"Si la dejas más de 1 hora"],[28800000,"Si la dejas más de 8 horas"]];
+const grTx=g=>({0:"Siempre",120000:"Tras 2 min",900000:"Tras 15 min",3600000:"Tras 1 hora",28800000:"Tras 8 horas"})[g]||"Tras 2 min";
+function grPanel(){const g=graceMs();openPanel(`<h3>Pedir otra vez</h3><p class="note" style="margin-top:-6px">Mientras no pase ese tiempo, la app abre directo, aunque la cierres. Tu teléfono sigue protegido con su propio bloqueo.</p>
+  <div class="ajg">${GRO.map(([v,t])=>`<button class="ajr" data-act="aj-gr-set" data-id="${v}"><span class="ajt">${t}</span>${v===g?`<span class="ajv">${ic("check")}</span>`:""}</button>`).join("")}</div>
+  <p class="note">En apps web el iPhone siempre pide un toque antes de Face ID: por eso aparece «Usar llave de acceso».</p>
+  <button class="btn full" data-act="ajustes" style="margin-top:8px">Atrás</button>`)}
 const BIOK=()=>"mf.bio."+(uid||"local"),bioId=()=>{try{return localStorage.getItem(BIOK())}catch(e){return null}},bioOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n)),b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),b64d=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
 async function bioOn(){if(!bioOK()){toast("Este teléfono o navegador no lo permite");return}
@@ -3076,7 +3098,8 @@ function pinForm(){openPanel(`<h3>${S.cfg.pinHash?"Cambiar PIN":"Crear PIN"}</h3
   ${S.cfg.pinHash?`<button class="btn danger full" style="margin-top:10px" data-act="pin-off">Quitar PIN</button>`:""}`)}
 async function setPin(p){R.cfg.salt=nid("s")+nid("s");R.cfg.pinV=2;R.cfg.pinIt=PIN_IT;R.cfg.pinHash=await pinHash2(p,R.cfg.salt,PIN_IT);R.cfg.pinLen=p.length}
 const pinDel=()=>{["pinHash","pinLen","pinV","pinIt"].forEach(k=>delete R.cfg[k])};
-document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(R.cfg.pinHash&&unlocked&&!isDemo()&&Date.now()-hiddenAt>120000)showLock()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();ultimoUso()}else if(R.cfg.pinHash&&unlocked&&!isDemo()&&Date.now()-hiddenAt>graceMs())showLock()});
+addEventListener("pagehide",ultimoUso);
 
 // ---------- onboarding
 function obRender(){
@@ -3367,7 +3390,8 @@ const ACT={
   "set-pin":()=>{if(isDemo()){toast("Sal del ejemplo para configurar tu PIN");return}pinForm()},
   "pin-save":async()=>{const a=v("p1"),b=v("p2");if(!/^\d{4,6}$/.test(a)){$("pErr").textContent="Usa de 4 a 6 números";return}if(a!==b){$("pErr").textContent="Los PIN no coinciden";return}await setPin(a);closePanel();saveMeta("cfg");toast("PIN guardado")},
   "pin-off":(_,b)=>{if(!confirmBtn(b,"Toca otra vez para quitar el PIN"))return;pinDel();closePanel();saveMeta("cfg");toast("PIN desactivado")},
-  "lock-now":()=>showLock(),
+  "lock-now":()=>{try{localStorage.removeItem(ULK())}catch(e){}showLock()},
+"aj-gr":()=>grPanel(),"aj-gr-set":v=>{try{localStorage.setItem(GRK(),String(+v||0))}catch(e){}ultimoUso();toast(+v?"Listo: "+grTx(+v).toLowerCase():"Listo: lo pedirá siempre");grPanel()},
   pin:k=>pinKeyPress(k),
   "pin-help":(_,b)=>{
     if(sb&&uid&&userMail){if(!confirmBtn(b,"Toca otra vez")){$("lkMsg").textContent="Para crear otro PIN entra de nuevo con tu contraseña. Toca otra vez para salir.";return}
@@ -3633,6 +3657,8 @@ const esTuyo=s=>{const T=String(R.cfg.nombre||"").split(/\s+/).map(nrmL).filter(
 const bancoTrf=/^(banco|bac\b|cuscatlan|agricola|davivienda|promerica|hipotecario|industrial|atlantida|azul|fedecredito|credomatic|abank|cooperativa|caja de credito)/;
 const pataTrf=p=>{if(p.tipo==="trf")return true;if(!["","compra","deposito","trf","enviada","recibida"].includes(p.clase||""))return false;
   const q0=p.dest||p.comercio||"",k=norm(q0),q=genL(q0)||canalTrf.test(k)||bancoTrf.test(k)?"":q0;return !q||esTuyo(q)};
+const ESPERA=4*60e3,esperaPar=p=>p.tipo!=="trf"&&p.monto!=null&&!!p.cuenta&&pataTrf(p)&&R.cuentas.filter(c=>!c.sys&&!/efectivo/i.test(c.tipo||"")).length>1&&Date.now()-(p.ts||0)<ESPERA;
+let espTm=null,espAt=0;const espRender=p=>{const at=(p.ts||0)+ESPERA+500;if(!espTm||at<espAt){clearTimeout(espTm);espAt=at;espTm=setTimeout(()=>{espTm=null;render()},Math.max(1000,at-Date.now()))}};
 const srcTx=s=>s==="sms"?"SMS":s==="gmail"||s==="correo"?"Correo":s==="pegada"?"Pegada":"Aviso";
 function mismoMov(a,b,w){if(a.monto==null||b.monto==null||Math.abs(num(a.monto)-num(b.monto))>.005||(a.fecha||"")!==(b.fecha||""))return false;
   const ha=hMin(a.hora),hb=hMin(b.hora);if(ha!=null&&hb!=null)return Math.abs(ha-hb)<=(w||10);return !(a.ts&&b.ts&&Math.abs(a.ts-b.ts)>6*36e5)}
@@ -3679,21 +3705,21 @@ function trfDeItem(x,p,D){const sal=x.tipo==="gasto",A=D.cuentas.find(c=>c.id===
 function pendLimpiar(D){D=D||S;const L=(D.pend||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),n0=L.length;D.pend=[];L.forEach(p=>pendAdd(p,D));if(D===S)S.pend=D.pend;return n0-D.pend.length}
 const movTx=p=>{const n=id=>{const c=R.cuentas.find(x=>x.id===id);return c?c.nombre||c.banco:"¿?"};
   return p.tipo==="trf"?`${trfPendT(p)}: ${n(p.cuenta)} → ${n(p.cuenta2)} · ${fmt(p.monto)}`:p.tipo==="ingreso"?`${p.comercio||"Depósito"} · +${fmt(p.monto)}`:`${(p.clase==="enviada"&&p.dest)||p.comercio||"Débito"} · ${fmt(p.monto)}`};
-let pulling=false;
+let pulling=false,pullOtra=false;
 async function pullInbox(){
-  if(!sb||!uid||pulling||isDemo())return;pulling=true;
+  if(!sb||!uid||isDemo())return;if(pulling){pullOtra=true;return}pulling=true;
   try{const {data,error}=await sb.from("inbox").select("id,source,text,created_at").eq("user_id",uid).order("id").limit(200);
     if(!error&&data&&data.length){let ok=0,uni=0,conv=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{
       if(r.source==="siri"){if(!R.cfg.alertOk.siri){R.cfg.alertOk.siri=todayStr();ok++}const it=siriItem(r);if(it&&!sv.some(x=>x.id===it.id))sv.push(it);return}
       const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}});
       const F=[...fin.values()].filter(t=>R.pend.includes(t)),add=F.length;
       if(ok){saveMeta("cfg");if(!add&&!sv.length)toast("¡Alertas conectadas!")}
-      if(add||uni||conv)saveMeta("pend");if(add&&!conv)toast(add===1?movTx(F[0])+" · por revisar":add+" movimientos nuevos por revisar");
+      if(add||uni||conv)saveMeta("pend");if(add&&!conv)toast(add===1?movTx(F[0])+(esperaPar(F[0])?" · buscando la otra parte…":" · por revisar"):add+" movimientos nuevos por revisar");
       if(sv.length){sv.forEach(it=>{R.items.push(it);writeDoc(it.id,it,1)});render();const t=sv[sv.length-1];
         toast((sv.length===1?"Siri anotó "+fmt(t.monto)+" · "+t.lugar:"Siri anotó "+sv.length+" gastos")+(add?" · y "+add+" por revisar":"")+(ESP?" (en Personal)":""),ESP?"":"Ver",()=>{if(sv.length===1)ACT["edit-item"](t.id);else show("cuentas")})}
       await sb.from("inbox").delete().eq("user_id",uid).in("id",data.map(r=>r.id));}
     if(pendLimpiar(R)){saveMeta("pend");render()}
-  }catch(e){}pulling=false;
+  }catch(e){}pulling=false;if(pullOtra){pullOtra=false;setTimeout(pullInbox,300)}
 }
 function pegarPend(p){const r=pendAdd(p,S);if(S===R)R.pend=S.pend;saveMeta("pend");render();
   if(r.k==="done"){toast("Ese movimiento ya está anotado","Ver",()=>ACT[r.t.tipo==="ajuste"?"aj-item":"edit-item"](r.t.id));return}
@@ -3702,7 +3728,7 @@ function pegarPend(p){const r=pendAdd(p,S);if(S===R)R.pend=S.pend;saveMeta("pend
   if(r.k!=="new")toast("Esa alerta ya la tenías: la uní con la anterior");openPend(r.t.id)}
 function pendRow(p){const c=S.cuentas.find(x=>x.id===p.cuenta);const ing=p.tipo==="ingreso",tr=p.tipo==="trf",cn=id=>{const k=S.cuentas.find(x=>x.id===id);return k?k.nombre||k.banco:"¿?"};
   if(tr)return `<li><div class="it">${bubI("swap","#0ea5e9")}<span class="tx"><b>${p.clase==="retiro"?"Retiro en cajero":p.clase==="pagotc"?"Pago de tarjeta":"Entre tus cuentas"}</b><span><span class="chip">${ic("swap")}${esc(cn(p.cuenta))} → ${esc(cn(p.cuenta2))}</span>${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} · ${dShort(p.fecha)}${p.cuenta&&p.cuenta2?"":" · elige las cuentas"}</span></span><span class="am aj">${p.monto!=null?fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay" data-act="pend-rev" data-id="${p.id}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${p.id}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span></div></li>`;
-  return `<li><div class="it">${bub(p.cat||"Otros")}<span class="tx"><b>${esc((p.clase==="enviada"&&p.dest)||p.comercio||(ing?"Depósito a tu cuenta":"Comercio sin leer"))}</b><span>${ing?`<span class="chip ok">${ic("down")}${p.clase==="recibida"?"Transferencia":"Depósito"}</span>`:p.clase==="enviada"?`<span class="chip">${ic("swap")}A terceros</span>`:""}${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} ${p.ult4?"···"+esc(p.ult4):""} · ${dShort(p.fecha)}${c?"":" · sin cuenta"}</span></span><span class="am ${ing?"pos":""}">${p.monto!=null?(ing?"+":"")+fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay" data-act="pend-rev" data-id="${p.id}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${p.id}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span></div></li>`}
+  return `<li><div class="it">${bub(p.cat||"Otros")}<span class="tx"><b>${esc((p.clase==="enviada"&&p.dest)||p.comercio||(ing?"Depósito a tu cuenta":"Comercio sin leer"))}</b><span>${ing?`<span class="chip ok">${ic("down")}${p.clase==="recibida"?"Transferencia":"Depósito"}</span>`:p.clase==="enviada"?`<span class="chip">${ic("swap")}A terceros</span>`:""}${esperaPar(p)?(espRender(p),`<span class="chip wait">${ic("swap")}Buscando la otra parte…</span>`):""}${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} ${p.ult4?"···"+esc(p.ult4):""} · ${dShort(p.fecha)}${c?"":" · sin cuenta"}</span></span><span class="am ${ing?"pos":""}">${p.monto!=null?(ing?"+":"")+fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay" data-act="pend-rev" data-id="${p.id}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${p.id}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span></div></li>`}
 function pendDiscard(id){const p=S.pend.find(x=>x.id===id);if(!p)return;
   openPanel(`<h3>¿Descartar esta alerta?</h3>
   <div class="pdxw">${ic("alert")}<span><b>${esc(p.comercio||(p.tipo==="ingreso"?"Ingreso a tu cuenta":"Comercio sin leer"))}</b>${p.monto!=null?fmt(p.monto)+" · ":""}${dShort(p.fecha)}</span></div>
@@ -3716,6 +3742,7 @@ function openPend(id,force){const p=S.pend.find(x=>x.id===id);if(!p)return;
   $("fTitle").textContent="Revisar alerta del banco";$("fDel").hidden=false;$("fDel").textContent="Descartar alerta";
   $("scanInfo").innerHTML=`<b>${p.source==="sms"?"Llegó por SMS":p.source==="correo"||p.source==="gmail"?"Llegó por correo":"Alerta pegada"}${p.ult4?" · "+(p.tipoNum==="cuenta"?"cuenta":"tarjeta")+" ···"+esc(p.ult4):""}${p.medio?" ("+p.medio+")":""}</b>
     ${p.monto==null?`<span class="miss">No se leyó el monto: escríbelo abajo.</span><br>`:""}
+    ${esperaPar(p)?`<span class="miss">Puede ser una transferencia entre tus cuentas: la otra alerta suele llegar en unos minutos y se unen solas.</span><br>`:""}
     ${p.ult4&&!c?`<span class="miss">Esta ${p.tipoNum==="cuenta"?"cuenta":"tarjeta"} ···${esc(p.ult4)} no está ligada a ninguna de tus cuentas. Elige abajo de qué cuenta salió.</span><br><label class="ck" style="margin:4px 0 0"><input type="checkbox" id="pLink" checked> Recordar ···${esc(p.ult4)} en la cuenta que elija</label>`:""}
     ${p.saldo!=null?`<label class="ck" style="margin:4px 0 0"><input type="checkbox" id="pSaldo"${c?" checked":""}> La alerta dice saldo disponible ${fmt(p.saldo)}: actualizar esa cuenta</label>`:""}
     <span class="note" style="display:block;margin-top:4px">Completa el <strong>concepto</strong> (qué compraste) y guarda.${S.cuentas.length>1?` <button type="button" class="lnk" data-act="pend-trf-open" data-id="${p.id}">¿Fue entre tus cuentas?</button>`:""}</span>
@@ -4069,7 +4096,8 @@ Object.assign(ACT,{
   dur:k=>{const [a,b,n]=k.split("|"),ini=v(a)||todayStr();if(+n===0){$(b).value="";return}const tm=shift(ini.slice(0,7),+n),d=new Date(tm+"-"+pad(Math.min(+ini.slice(8),dim(tm)))+"T12:00");d.setDate(d.getDate()-1);$(b).value=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())},
   "just":id=>justPanel(id),
   notif:()=>{closeUmenu();notifPanel()},
-  "arq-set":()=>arqPanel(),
+  "arq-set":()=>arqPanel(),"avisos-set":()=>avisosPanel(),
+"avisos-save":()=>{S.cfg.rec=Object.assign(REC(),{alertas:$("avOn").checked,montos:$("avMon").checked});saveMeta("cfg");toast("Aviso de movimientos guardado");notifPanel()},
   "presu-set":()=>{const r=REC();openPanel(`<h3>Presupuesto del mes siguiente</h3><p class="note">Cada día 30 (o el último día si el mes es más corto) te recuerda revisar tus fijos, armar escenarios y aplicar el presupuesto del mes siguiente.</p>
     <label class="ck"><input type="checkbox" id="pOn"${r.presu?" checked":""}> Avisarme cada mes</label><label class="f">Hora<input id="pHora" type="time" value="${r.presuHora}"></label>
     <div class="g2"><button class="btn full" data-act="notif">Volver</button><button class="btn solid full" data-act="presu-save">${ic("check")}Guardar</button></div>`)},
@@ -4204,7 +4232,7 @@ function start(){
   if(QTRF)setTimeout(async()=>{if(espP)await Promise.race([espP,new Promise(r=>setTimeout(r,4000))]);const [a,b,m]=QTRF.split("|");trfPanel(a||"");setTimeout(()=>{if(b&&$("tA"))$("tA").value=b;if(m&&$("tM"))$("tM").value=m},60)},900);
   if(GRET)setTimeout(()=>{const M={ok:"¡Gmail conectado! Tus alertas llegarán solas.",cancelado:"Conexión con Gmail cancelada","sin-permiso":"Falta marcar el permiso de leer correos. Intenta de nuevo y acepta todo.",vencido:"Se tardó mucho. Toca Conectar otra vez.","sin-configurar":"La conexión con Google aún no está activada"};toast(M[GRET]||"No se pudo conectar Gmail");if(GRET==="ok"){pullInbox();confetti&&confetti()}},1200);
   if(isDemo())return;
-  if(!R.cfg.onboarded)showOnboarding();else showLock();
+  if(!R.cfg.onboarded)showOnboarding();else if(R.cfg.pinHash&&recienUsada()&&!(pinF().t>Date.now())){unlocked=true;$("lock").hidden=true}else showLock();
 }
 show(["inicio","movimientos","resumen","proyeccion","fijos","cuentas"].includes(location.hash.slice(1))?location.hash.slice(1):"inicio");
 (async()=>{
