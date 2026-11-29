@@ -3568,7 +3568,8 @@ function parseAlerta(raw,today){
   else if(/pago (a|de|en) (su |tu )?tarjeta|pago de tc\b|pago tc\b|pago a tc\b|abono a (su |tu )?tarjeta|recibimos (su |tu )?pago/.test(low)){out.clase="pagotc";out.tipo="gasto";out.comercio="Pago de tarjeta"}
   else if(/cajero|\batm\b|retiro/.test(low)&&!/deposito|abono/.test(low)){out.clase="retiro";out.tipo="gasto";out.comercio="Retiro en cajero"}
   else if(TRF.test(low)){out.clase=INN.test(low)&&!OUT.test(low)?"recibida":"trf";
-    const dm=t.match(new RegExp("(?:beneficiario|destinatario|a favor de|a nombre de)\\s*:?\\s+"+NM))||(out.clase==="trf"?t.match(new RegExp("(?:enviaste|transferiste|enviado|transferido|transferencia|envio)[^\\n]{0,40}?\\s+a\\s+(?!(?:su|tu|la|el|cuenta|cta|las)\\b)"+NM)):t.match(new RegExp("(?:de parte de|remitente|ordenante|enviad[oa] por|realizad[oa] por|\\bde)\\s*:?\\s+(?!(?:su|tu|la|el|cuenta|cta)\\b)"+NM)));
+    let dm=t.match(new RegExp("(?:beneficiario|destinatario|a favor de|a nombre de)\\s*:?\\s+"+NM))||(out.clase==="trf"?t.match(new RegExp("(?:enviaste|transferiste|enviado|transferido|transferencia|envio)[^\\n]{0,40}?\\s+a\\s+(?!(?:su|tu|la|el|cuenta|cta|las)\\b)"+NM)):t.match(new RegExp("(?:de parte de|remitente|ordenante|enviad[oa] por|realizad[oa] por|\\bde)\\s*:?\\s+(?!(?:su|tu|la|el|cuenta|cta)\\b)"+NM)));
+    if(!dm&&out.clase==="trf")dm=t.match(new RegExp("\\s(?:a|para)\\s+(?!(?:su|tu|la|el|las|los|un|una|cuenta|cta|tarjeta)\\b)"+NM));
     if(dm)out.dest=dm[1].trim().replace(/\s+/g," ").toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase());
     if(out.clase==="recibida"){out.tipo="ingreso";out.catI=out.catI||"Otros ingresos";out.comercio=out.dest||out.comercio||"Transferencia recibida"}else{out.tipo="gasto";out.comercio=out.dest?"Transferencia a "+out.dest:"Transferencia enviada"}}
   else if(out.tipo!=="ingreso"&&/pago de servicio|colecturia|pago (de|a) (luz|agua|energia|telefono|internet|cable|celular)|\b(caess|delsur|deusem|clesa|anda|claro|tigo|digicel|movistar)\b/.test(low)){out.clase="servicio";out.cat="Servicios (luz, agua, tel.)"}
@@ -3625,9 +3626,16 @@ const mismoLugar=(a,b)=>{const x=nrmL(a),y=nrmL(b);return !!x&&!!y&&(x===y||(x.l
 const hMin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||"");return m?+m[1]*60+ +m[2]:null};
 const genL=s=>!s||/^(comercio sin leer|deposito|transferencia (recibida|enviada|entre)|retiro en cajero|pago de tarjeta|comision del banco)/.test(norm(s));
 const dirP=p=>p.tipo==="ingreso"?"in":p.tipo==="trf"?"trf":"out";
+// ¿esta alerta puede ser la mitad de una transferencia entre tus cuentas? Sí: un débito o crédito sin comercio, o un envío a/de ti mismo.
+// No: una compra en un comercio, un envío a otra persona, un pago de servicio, una comisión…
+const canalTrf=/^(banca|bel\b|app\b|transfer|traslado|ach\b|t365|internet|movil|en linea|cuenta|ahorro|corriente|debito|credito|abono|deposito|envio)/;
+const esTuyo=s=>{const T=String(R.cfg.nombre||"").split(/\s+/).map(nrmL).filter(x=>x.length>2),k=norm(s||"").split(/[^a-z0-9]+/);return T.length>0&&T.some(t=>k.includes(t))};
+const bancoTrf=/^(banco|bac\b|cuscatlan|agricola|davivienda|promerica|hipotecario|industrial|atlantida|azul|fedecredito|credomatic|abank|cooperativa|caja de credito)/;
+const pataTrf=p=>{if(p.tipo==="trf")return true;if(!["","compra","deposito","trf","enviada","recibida"].includes(p.clase||""))return false;
+  const q0=p.dest||p.comercio||"",k=norm(q0),q=genL(q0)||canalTrf.test(k)||bancoTrf.test(k)?"":q0;return !q||esTuyo(q)};
 const srcTx=s=>s==="sms"?"SMS":s==="gmail"||s==="correo"?"Correo":s==="pegada"?"Pegada":"Aviso";
-function mismoMov(a,b){if(a.monto==null||b.monto==null||Math.abs(num(a.monto)-num(b.monto))>.005||(a.fecha||"")!==(b.fecha||""))return false;
-  const ha=hMin(a.hora),hb=hMin(b.hora);if(ha!=null&&hb!=null)return Math.abs(ha-hb)<=10;return !(a.ts&&b.ts&&Math.abs(a.ts-b.ts)>6*36e5)}
+function mismoMov(a,b,w){if(a.monto==null||b.monto==null||Math.abs(num(a.monto)-num(b.monto))>.005||(a.fecha||"")!==(b.fecha||""))return false;
+  const ha=hMin(a.hora),hb=hMin(b.hora);if(ha!=null&&hb!=null)return Math.abs(ha-hb)<=(w||10);return !(a.ts&&b.ts&&Math.abs(a.ts-b.ts)>6*36e5)}
 function pendUne(a,b){a.dup=[...new Set([...(a.dup||[a.source]),...(b.dup||[b.source])])];a.ids=[...new Set([...(a.ids||[]),b.id,...(b.ids||[])])];
   ["saldo","hora","ult4","tipoNum","medio","cuenta","alc","cuenta2","dest"].forEach(k=>{if((a[k]==null||a[k]==="")&&b[k]!=null&&b[k]!=="")a[k]=b[k]});
   if(genL(a.comercio)&&!genL(b.comercio))a.comercio=b.comercio;if(!a.cat&&b.cat)a.cat=b.cat;
@@ -3645,24 +3653,42 @@ function yaAnotado(p,D){const d=dirP(p);return D.items.find(x=>{if(Math.abs(num(
 // mete una alerta a la lista uniendo las repetidas: {k:"new"|"dup"|"trf"|"done", t}
 function pendAdd(p,D){D=D||S;const L=D.pend||(D.pend=[]);if(p.monto==null||p.source==="ticket"){L.push(p);return {k:"new",t:p}}
   const done=yaAnotado(p,D);if(done){if(done.origen==="siri"&&p.cuenta&&done.cuenta!==p.cuenta&&D.cuentas.some(c=>c.id===p.cuenta)){done.cuenta=p.cuenta;if(p.hora)done.hora=p.hora;done.conf="alerta";writeDoc(done.id,done,D===R?1:0)}return {k:"done",t:done}}
-  for(const a of L){if(a.source==="ticket"||!mismoMov(a,p))continue;const da=dirP(a),dp=dirP(p);
-    if(da===dp){const accOk=a.cuenta&&p.cuenta?a.cuenta===p.cuenta&&(da!=="trf"||!a.cuenta2||!p.cuenta2||a.cuenta2===p.cuenta2):!(a.ult4&&p.ult4&&a.ult4!==p.ult4);
+  for(const a of L){if(a.source==="ticket"||!mismoMov(a,p,20))continue;const da=dirP(a),dp=dirP(p);
+    if(da===dp){if(!mismoMov(a,p))continue;const accOk=a.cuenta&&p.cuenta?a.cuenta===p.cuenta&&(da!=="trf"||!a.cuenta2||!p.cuenta2||a.cuenta2===p.cuenta2):!(a.ult4&&p.ult4&&a.ult4!==p.ult4);
       if(accOk&&(mismoLugar(a.comercio,p.comercio)||genL(a.comercio)||genL(p.comercio)||(hMin(a.hora)!=null&&hMin(p.hora)!=null))){pendUne(a,p);return {k:"dup",t:a}}}
-    else if(da!=="trf"&&dp!=="trf"){const o=da==="out"?a:p,i=da==="out"?p:a;if(o.cuenta&&i.cuenta&&o.cuenta!==i.cuenta){
+    else if(da!=="trf"&&dp!=="trf"){const o=da==="out"?a:p,i=da==="out"?p:a;if(pataTrf(o)&&pataTrf(i)&&o.cuenta&&i.cuenta&&o.cuenta!==i.cuenta){
       if(o===a){if(pendTrf(a,p,D))return {k:"trf",t:a}}else{const c=Object.assign({},p);if(pendTrf(c,a,D)){Object.assign(a,c,{id:a.id});return {k:"trf",t:a}}}}}
-    else{const t=da==="trf"?a:p,u=da==="trf"?p:a;if(u.cuenta&&(u.cuenta===t.cuenta||u.cuenta===t.cuenta2)){if(t===a)pendUne(a,p);else{const c=Object.assign({},p);pendUne(c,a);Object.assign(a,c,{id:a.id})}return {k:"dup",t:a}}}}
+    else{const t=da==="trf"?a:p,u=da==="trf"?p:a;if(pataTrf(u)&&u.cuenta&&(u.cuenta===t.cuenta||u.cuenta===t.cuenta2)){if(t===a)pendUne(a,p);else{const c=Object.assign({},p);pendUne(c,a);Object.assign(a,c,{id:a.id})}return {k:"dup",t:a}}}}
+  const x=trfAnotada(p,D);if(x){const r=trfDeItem(x,p,D);if(r)return {k:"conv",t:r}}
   L.push(p);return {k:"new",t:p}}
+// la otra mitad ya se anotó con una alerta anterior (como gasto o ingreso): mismo monto y día, otra cuenta tuya, hora cercana
+function trfAnotada(p,D){const d=dirP(p);if(d==="trf"||!p.cuenta||!pataTrf(p)||!D.cuentas.some(c=>c.id===p.cuenta))return null;
+  return D.items.find(x=>x.origen==="alerta"&&x.fecha===p.fecha&&x.tipo===(d==="in"?"gasto":"ingreso")&&x.cuenta&&x.cuenta!==p.cuenta&&Math.abs(num(x.monto)-num(p.monto))<=.005
+    &&D.cuentas.some(c=>c.id===x.cuenta)&&(x.pataTrf||genL(x.lugar)||canalTrf.test(norm(x.lugar||"")))
+    &&(()=>{const hx=hMin(x.hora),hp=hMin(p.hora);if(hx!=null&&hp!=null)return Math.abs(hx-hp)<=20;return !(x.ts&&p.ts&&Math.abs(x.ts-p.ts)>6*36e5)})())||null}
+// lo anotado + la alerta nueva = una transferencia entre tus cuentas (se puede deshacer)
+function trfDeItem(x,p,D){const sal=x.tipo==="gasto",A=D.cuentas.find(c=>c.id===(sal?x.cuenta:p.cuenta)),B=D.cuentas.find(c=>c.id===(sal?p.cuenta:x.cuenta));if(!A||!B||A.id===B.id)return null;
+  const pers=D===R?1:0,m=Math.round(num(x.monto)*100)/100,tk={trf:nid("t"),origen:"alerta"},h=x.hora||p.hora;if(h)tk.hora=h;
+  const mk=(cid,aj,l)=>Object.assign({id:nid("j"),tipo:"ajuste",aj,cuenta:cid,monto:m,lugar:l,fecha:x.fecha,cat:"Ajuste",nota:x.nota||"",ts:Date.now()},tk);
+  const l1=mk(A.id,-1,"Transferencia a "+(B.nombre||B.banco)),l2=mk(B.id,1,"Transferencia desde "+(A.nombre||A.banco));
+  const dc=pers?col:(colE||col),quita=id=>{const i=D.items.findIndex(y=>y.id===id);if(i>=0)D.items.splice(i,1);if(isDemo())return;if(dc)Promise.resolve(dc.doc(id).delete()).catch(()=>{});else saveLocal()};
+  quita(x.id);D.items.push(l1,l2);if(!isDemo()){writeDoc(l1.id,l1,pers);writeDoc(l2.id,l2,pers)}render();
+  toast(`Era una transferencia: ${A.nombre||A.banco} → ${B.nombre||B.banco} · ${fmt(m)}`,"Deshacer",()=>{quita(l1.id);quita(l2.id);D.items.push(x);if(!isDemo())writeDoc(x.id,x,pers);(D.pend||(D.pend=[])).push(p);saveMeta("pend");render()});
+  return l1}
 // repasa toda la lista: une repetidas y quita las que ya están anotadas
 function pendLimpiar(D){D=D||S;const L=(D.pend||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),n0=L.length;D.pend=[];L.forEach(p=>pendAdd(p,D));if(D===S)S.pend=D.pend;return n0-D.pend.length}
+const movTx=p=>{const n=id=>{const c=R.cuentas.find(x=>x.id===id);return c?c.nombre||c.banco:"¿?"};
+  return p.tipo==="trf"?`${trfPendT(p)}: ${n(p.cuenta)} → ${n(p.cuenta2)} · ${fmt(p.monto)}`:p.tipo==="ingreso"?`${p.comercio||"Depósito"} · +${fmt(p.monto)}`:`${(p.clase==="enviada"&&p.dest)||p.comercio||"Débito"} · ${fmt(p.monto)}`};
 let pulling=false;
 async function pullInbox(){
   if(!sb||!uid||pulling||isDemo())return;pulling=true;
   try{const {data,error}=await sb.from("inbox").select("id,source,text,created_at").eq("user_id",uid).order("id").limit(200);
-    if(!error&&data&&data.length){let add=0,ok=0,uni=0;const sv=[];R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{
+    if(!error&&data&&data.length){let ok=0,uni=0,conv=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{
       if(r.source==="siri"){if(!R.cfg.alertOk.siri){R.cfg.alertOk.siri=todayStr();ok++}const it=siriItem(r);if(it&&!sv.some(x=>x.id===it.id))sv.push(it);return}
-      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;if(pendAdd(p,R).k==="new")add++;else uni++}});
+      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}});
+      const F=[...fin.values()].filter(t=>R.pend.includes(t)),add=F.length;
       if(ok){saveMeta("cfg");if(!add&&!sv.length)toast("¡Alertas conectadas!")}
-      if(add||uni)saveMeta("pend");if(add)toast(add===1?"Llegó 1 alerta de tu banco":"Llegaron "+add+" alertas de tu banco");
+      if(add||uni||conv)saveMeta("pend");if(add&&!conv)toast(add===1?movTx(F[0])+" · por revisar":add+" movimientos nuevos por revisar");
       if(sv.length){sv.forEach(it=>{R.items.push(it);writeDoc(it.id,it,1)});render();const t=sv[sv.length-1];
         toast((sv.length===1?"Siri anotó "+fmt(t.monto)+" · "+t.lugar:"Siri anotó "+sv.length+" gastos")+(add?" · y "+add+" por revisar":"")+(ESP?" (en Personal)":""),ESP?"":"Ver",()=>{if(sv.length===1)ACT["edit-item"](t.id);else show("cuentas")})}
       await sb.from("inbox").delete().eq("user_id",uid).in("id",data.map(r=>r.id));}
@@ -3671,6 +3697,8 @@ async function pullInbox(){
 }
 function pegarPend(p){const r=pendAdd(p,S);if(S===R)R.pend=S.pend;saveMeta("pend");render();
   if(r.k==="done"){toast("Ese movimiento ya está anotado","Ver",()=>ACT[r.t.tipo==="ajuste"?"aj-item":"edit-item"](r.t.id));return}
+  if(r.k==="conv")return;
+  if(r.k==="trf"){toast(movTx(r.t)+" · unida con la otra alerta");openPend(r.t.id);return}
   if(r.k!=="new")toast("Esa alerta ya la tenías: la uní con la anterior");openPend(r.t.id)}
 function pendRow(p){const c=S.cuentas.find(x=>x.id===p.cuenta);const ing=p.tipo==="ingreso",tr=p.tipo==="trf",cn=id=>{const k=S.cuentas.find(x=>x.id===id);return k?k.nombre||k.banco:"¿?"};
   if(tr)return `<li><div class="it">${bubI("swap","#0ea5e9")}<span class="tx"><b>${p.clase==="retiro"?"Retiro en cajero":p.clase==="pagotc"?"Pago de tarjeta":"Entre tus cuentas"}</b><span><span class="chip">${ic("swap")}${esc(cn(p.cuenta))} → ${esc(cn(p.cuenta2))}</span>${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} · ${dShort(p.fecha)}${p.cuenta&&p.cuenta2?"":" · elige las cuentas"}</span></span><span class="am aj">${p.monto!=null?fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay" data-act="pend-rev" data-id="${p.id}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${p.id}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span></div></li>`;
@@ -3696,6 +3724,7 @@ function openPend(id,force){const p=S.pend.find(x=>x.id===id);if(!p)return;
 }
 function finishPend(it){
   const p=S.pend.find(x=>x.id===pendCtx.id);if(!p)return;if(p.hora)it.hora=p.hora;
+  if(pataTrf(p)&&it.tipo===(dirP(p)==="in"?"ingreso":dirP(p)==="out"?"gasto":""))it.pataTrf=1;
   const c=S.cuentas.find(x=>x.id===it.cuenta);
   if(c&&p.ult4&&$("pLink")&&$("pLink").checked&&c.num!==p.ult4&&!(c.tarjetas||[]).some(t=>t.d===p.ult4)){(c.tarjetas=c.tarjetas||[]).push({d:p.ult4,tipo:p.medio||(p.tipoNum==="cuenta"?"Cuenta":"Débito")});}
   if(c&&p.saldo!=null&&$("pSaldo")&&$("pSaldo").checked){c.saldo=p.saldo;c.fecha=todayStr();c.ts=Date.now()+5}
