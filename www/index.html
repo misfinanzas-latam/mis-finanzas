@@ -35,7 +35,8 @@
 .chip .i{width:13px;height:13px;stroke-width:3}
 .chip.ok{color:var(--grn);background:color-mix(in srgb,var(--grn) 14%,transparent)}
 .chip.late{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
-.chip.pend{color:light-dark(#a15c00,#ffc266);background:color-mix(in srgb,#f59e0b 18%,transparent)}.chip.wait{color:#0ea5e9;background:color-mix(in srgb,#0ea5e9 14%,transparent)}.chip.wait svg{animation:spin 2.4s linear infinite}
+.chip.pend{color:light-dark(#a15c00,#ffc266);background:color-mix(in srgb,#f59e0b 18%,transparent)}.pesp{display:block;margin:2px 0;color:var(--ink,inherit)}.pesp .lnk{margin-left:2px}
+.chip.wait{color:#0ea5e9;background:color-mix(in srgb,#0ea5e9 14%,transparent)}.chip.wait svg{animation:spin 2.4s linear infinite}
 .h2i{display:flex;align-items:center;gap:10px}.h2i>.i{color:var(--mut);width:22px;height:22px}
 .qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .qa button{background:var(--card);border:0;border-radius:16px;box-shadow:var(--sh);min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:600 14px "Hanken Grotesk",sans-serif;color:var(--ink);cursor:pointer;padding:8px 4px}
@@ -2202,7 +2203,8 @@ $("form").onsubmit=e=>{
   if(old&&old.origen)it.origen=old.origen;if(old)["hora","ref","pataTrf"].forEach(k=>{if(old[k]!=null&&old[k]!=="")it[k]=old[k]});if(mon)it.mon=mon;
   {const pl=pendPla&&it.tipo==="ingreso"&&it.fuente===pendPla.f?pendPla.p:old&&old.tipo==="ingreso"&&it.tipo==="ingreso"?old.pla:null;if(pl)it.pla=pl}if(it.tipo==="gasto"&&dedCat(it.cat)&&!$("fDed").checked)it.ded=false;
   if(pendCtx){it.origen="alerta";finishPend(it)}else if(scanCtx&&!old)it.origen="ticket";
-  const wasEdit=!!editing,pl=pendLn;closeSheet();putItem(it);
+  const wasEdit=!!editing,pl=pendLn,deAlerta=!!pendCtx;closeSheet();putItem(it);
+  if(!deAlerta&&(S.pend||[]).length){const cf=[],n=pendLimpiar(S,cf);if(n){saveMeta("pend");if(cf.length)setTimeout(()=>toast("La alerta del banco de este movimiento ya quedó unida"+(cf[0].aj?` · monto del banco ${fmt(cf[0].t.monto)}`:"")),400)}}
   if(pl&&!wasEdit){const P=(S.cfg.presup||{})[pl.m],l=P&&P.lines[pl.i];if(l){l.it=it.id;saveMeta("cfg");render()}}pendLn=null;
   if(it.fecha.slice(0,7)!==month){month=it.fecha.slice(0,7);render()}
   toast(wasEdit?"Cambios guardados":"Guardado: "+fmt(it.monto));if(!wasEdit&&it.tipo==="ingreso")confetti(30);
@@ -3693,16 +3695,26 @@ function pendUne(a,b){a.dup=[...new Set([...(a.dup||[a.source]),...(b.dup||[b.so
 function pendTrf(o,i,D){const A=D.cuentas.find(c=>c.id===o.cuenta),B=D.cuentas.find(c=>c.id===i.cuenta);if(!A||!B||A.id===B.id)return false;
   pendUne(o,i);Object.assign(o,{tipo:"trf",clase:"propia",cuenta:A.id,cuenta2:B.id,comercio:"Transferencia entre tus cuentas",cat:""});return true}
 // ¿ya está anotado? mismo monto y día, misma cuenta, y mismo lugar u hora
-function yaAnotado(p,D){const d=dirP(p);return D.items.find(x=>{if(Math.abs(num(x.monto)-num(p.monto))>.005||x.fecha!==p.fecha)return false;
+// pago esperado o presupuestado que ya aplicaste (sueldo, cuota, servicio): el banco puede depositar o cobrar unos días antes o después y con centavos de diferencia
+const esperado=x=>!!x&&x.tipo!=="ajuste"&&!!(x.fuente||x.fijo||x.venc||x.pla);
+const diasEntre=(a,b)=>Math.round(Math.abs(Date.parse(a+"T12:00:00Z")-Date.parse(b+"T12:00:00Z"))/864e5);
+const casiMonto=(x,p)=>{const dm=Math.abs(num(x.monto)-num(p.monto));return dm<=.005||(esperado(x)&&dm<=Math.max(.05,num(x.monto)*.005))};
+function yaAnotado(p,D){const d=dirP(p);return D.items.find(x=>{if(!casiMonto(x,p)||(x.fecha!==p.fecha&&!(esperado(x)&&x.fecha&&p.fecha&&diasEntre(x.fecha,p.fecha)<=3)))return false;
     if(x.ref&&p.ref&&x.ref===p.ref)return true;
     if(x.tipo==="ajuste"){if(!isTrf(x))return false;return d==="trf"?(x.cuenta===p.cuenta||x.cuenta===p.cuenta2):(!!p.cuenta&&x.cuenta===p.cuenta&&(d==="out"?x.aj<0:x.aj>0))}
     if(d==="trf"||(d==="in")!==(x.tipo==="ingreso"))return false;if(p.cuenta&&x.cuenta&&p.cuenta!==x.cuenta&&!(x.origen==="siri"&&mismoLugar(x.lugar,p.comercio)))return false;
     const hx=hMin(x.hora),hp=hMin(p.hora);if(hx!=null&&hp!=null)return Math.abs(hx-hp)<=10;
-    if(x.ts&&p.ts&&Math.abs(x.ts-p.ts)>6*36e5)return false;
+    // anotado a mano o desde tus pagos esperados (sin hora): la misma cuenta, el mismo día y el mismo monto ya es lo mismo, aunque la alerta llegue horas después
+    if(hx==null&&x.origen!=="alerta"&&!!p.cuenta&&x.cuenta===p.cuenta)return true;
+    if(x.fecha!==p.fecha||x.ts&&p.ts&&Math.abs(x.ts-p.ts)>6*36e5)return false;
     return mismoLugar(x.lugar,p.comercio)||(x.origen==="alerta"&&!!p.cuenta&&x.cuenta===p.cuenta)})||null}
 // mete una alerta a la lista uniendo las repetidas: {k:"new"|"dup"|"trf"|"done", t}
 function pendAdd(p,D){D=D||S;const L=D.pend||(D.pend=[]);if(p.monto==null||p.source==="ticket"){L.push(p);return {k:"new",t:p}}
-  const done=yaAnotado(p,D);if(done){if(done.origen==="siri"&&p.cuenta&&done.cuenta!==p.cuenta&&D.cuentas.some(c=>c.id===p.cuenta)){done.cuenta=p.cuenta;if(p.hora)done.hora=p.hora;done.conf="alerta";writeDoc(done.id,done,D===R?1:0)}return {k:"done",t:done}}
+  const done=yaAnotado(p,D);if(done){if(done.origen==="siri"&&p.cuenta&&done.cuenta!==p.cuenta&&D.cuentas.some(c=>c.id===p.cuenta)){done.cuenta=p.cuenta;if(p.hora)done.hora=p.hora;done.conf="alerta";writeDoc(done.id,done,D===R?1:0);return {k:"done",t:done}}
+    if(done.tipo!=="ajuste"&&done.origen!=="alerta"&&done.origen!=="siri"&&done.conf!=="alerta"){const old={monto:done.monto,hora:done.hora,ref:done.ref,conf:done.conf};
+      if(!done.hora&&p.hora)done.hora=p.hora;if(!done.ref&&p.ref)done.ref=p.ref;done.conf="alerta";const aj=Math.abs(num(done.monto)-num(p.monto))>.005;if(aj)done.monto=Math.round(num(p.monto)*100)/100;
+      writeDoc(done.id,done,D===R?1:0);return {k:"done",t:done,conf:1,old,aj}}
+    return {k:"done",t:done}}
   for(const a of L){if(a.source==="ticket"||!mismoMov(a,p,20))continue;const da=dirP(a),dp=dirP(p);
     if(da===dp){if(a.ref&&p.ref&&a.ref===p.ref){pendUne(a,p);return {k:"dup",t:a}}
       if(!mismoMov(a,p))continue;
@@ -3730,23 +3742,30 @@ function trfDeItem(x,p,D){const sal=x.tipo==="gasto",A=D.cuentas.find(c=>c.id===
   toast(`Era una transferencia: ${A.nombre||A.banco} → ${B.nombre||B.banco} · ${fmt(m)}`,"Deshacer",()=>{quita(l1.id);quita(l2.id);D.items.push(x);if(!isDemo())writeDoc(x.id,x,pers);(D.pend||(D.pend=[])).push(p);saveMeta("pend");render()});
   return l1}
 // repasa toda la lista: une repetidas y quita las que ya están anotadas
-function pendLimpiar(D){D=D||S;const L=(D.pend||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),n0=L.length;D.pend=[];L.forEach(p=>pendAdd(p,D));if(D===S)S.pend=D.pend;return n0-D.pend.length}
+function pendLimpiar(D,cf){D=D||S;const L=(D.pend||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),n0=L.length;D.pend=[];L.forEach(p=>{const q=pendAdd(p,D);if(q.conf&&cf)cf.push(q)});if(D===S)S.pend=D.pend;return n0-D.pend.length}
+// pago esperado ya aplicado que se parece a la alerta (mismo sentido y cuenta, ±3 días, hasta 25 % de diferencia)
+const pendEsp=p=>p.monto==null||p.tipo==="trf"?null:S.items.find(x=>esperado(x)&&x.conf!=="alerta"&&x.tipo===(p.tipo==="ingreso"?"ingreso":"gasto")&&(!p.cuenta||x.cuenta===p.cuenta)&&x.fecha&&diasEntre(x.fecha,p.fecha)<=3&&Math.abs(num(x.monto)-num(p.monto))<=num(x.monto)*.25)||null;
+// «el banco confirmó» lo que ya habías anotado (a mano o desde tus pagos esperados)
+function confTx(cf){if(!cf.length)return;render();const q=cf[cf.length-1],x=q.t;
+  const t=cf.length>1?`El banco confirmó ${cf.length} movimientos que ya tenías`:`El banco confirmó: ${x.lugar||"tu movimiento"} · ${fmt(x.monto)}`+(q.aj?` (anotaste ${fmt(q.old.monto)})`:"");
+  toast(t,q.aj&&cf.length===1?"Deshacer":"",q.aj&&cf.length===1?()=>{Object.assign(x,q.old);["hora","ref","conf"].forEach(k=>{if(q.old[k]==null)delete x[k]});writeDoc(x.id,x,1);render()}:null)}
 const movTx=p=>{const n=id=>{const c=R.cuentas.find(x=>x.id===id);return c?c.nombre||c.banco:"¿?"};
   return p.tipo==="trf"?`${trfPendT(p)}: ${n(p.cuenta)} → ${n(p.cuenta2)} · ${fmt(p.monto)}`:p.tipo==="ingreso"?`${p.comercio||"Depósito"} · +${fmt(p.monto)}`:`${(p.clase==="enviada"&&p.dest)||p.comercio||"Débito"} · ${fmt(p.monto)}`};
 let pulling=false,pullOtra=false;
 async function pullInbox(){
   if(!sb||!uid||isDemo())return;if(pulling){pullOtra=true;return}pulling=true;
   try{const {data,error}=await sb.from("inbox").select("id,source,text,created_at").eq("user_id",uid).order("id").limit(200);
-    if(!error&&data&&data.length){let ok=0,uni=0,conv=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{
+    const cf=[];if(!error&&data&&data.length){let ok=0,uni=0,conv=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{
       if(r.source==="siri"){if(!R.cfg.alertOk.siri){R.cfg.alertOk.siri=todayStr();ok++}const it=siriItem(r);if(it&&!sv.some(x=>x.id===it.id))sv.push(it);return}
-      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}});
+      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.conf)cf.push(q);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}});
       const F=[...fin.values()].filter(t=>R.pend.includes(t)),add=F.length;
       if(ok){saveMeta("cfg");if(!add&&!sv.length)toast("¡Alertas conectadas!")}
       if(add||uni||conv)saveMeta("pend");if(add&&!conv)toast(add===1?movTx(F[0])+(esperaPar(F[0])?" · buscando la otra parte…":" · por revisar"):add+" movimientos nuevos por revisar");
       if(sv.length){sv.forEach(it=>{R.items.push(it);writeDoc(it.id,it,1)});render();const t=sv[sv.length-1];
         toast((sv.length===1?"Siri anotó "+fmt(t.monto)+" · "+t.lugar:"Siri anotó "+sv.length+" gastos")+(add?" · y "+add+" por revisar":"")+(ESP?" (en Personal)":""),ESP?"":"Ver",()=>{if(sv.length===1)ACT["edit-item"](t.id);else show("cuentas")})}
       await sb.from("inbox").delete().eq("user_id",uid).in("id",data.map(r=>r.id));}
-    if(pendLimpiar(R)){saveMeta("pend");render()}
+    if(pendLimpiar(R,cf)){saveMeta("pend");render()}
+    if(cf.length&&$("toast").hidden)confTx(cf);
   }catch(e){}pulling=false;if(pullOtra){pullOtra=false;setTimeout(pullInbox,300)}
 }
 function pegarPend(p){const r=pendAdd(p,S);if(S===R)R.pend=S.pend;saveMeta("pend");render();
@@ -3770,8 +3789,9 @@ function openPend(id,force){const p=S.pend.find(x=>x.id===id);if(!p)return;
   $("fTitle").textContent="Revisar alerta del banco";$("fDel").hidden=false;$("fDel").textContent="Descartar alerta";
   $("scanInfo").innerHTML=`<b>${p.source==="sms"?"Llegó por SMS":p.source==="correo"||p.source==="gmail"?"Llegó por correo":"Alerta pegada"}${p.ult4?" · "+(p.tipoNum==="cuenta"?"cuenta":"tarjeta")+" ···"+esc(p.ult4):""}${p.medio?" ("+p.medio+")":""}</b>
     ${p.monto==null?`<span class="miss">No se leyó el monto: escríbelo abajo.</span><br>`:""}
-    ${esperaPar(p)?`<span class="miss">Puede ser una transferencia entre tus cuentas: la otra alerta suele llegar en unos minutos y se unen solas.</span><br>`:""}
+    ${esperaPar(p)&&!pendEsp(p)?`<span class="miss">Puede ser una transferencia entre tus cuentas: la otra alerta suele llegar en unos minutos y se unen solas.</span><br>`:""}
     ${p.ult4&&!c?`<span class="miss">Esta ${p.tipoNum==="cuenta"?"cuenta":"tarjeta"} ···${esc(p.ult4)} no está ligada a ninguna de tus cuentas. Elige abajo de qué cuenta ${p.tipo==="ingreso"?"es":"salió"}.</span><br><label class="ck" style="margin:4px 0 0"><input type="checkbox" id="pLink"${/^(enviada|recibida|trf|propia)$/.test(p.clase||"")?"":" checked"}> Recordar ···${esc(p.ult4)} en la cuenta que elija</label>`:""}
+    ${(()=>{const x=pendEsp(p);return x?`<span class="pesp">¿Es <strong>${esc(x.lugar||"tu pago esperado")}</strong> (${fmt(x.monto)} · ${dShort(x.fecha)}) que ya aplicaste? <button type="button" class="lnk" data-act="pend-es" data-id="${p.id}|${x.id}">Sí, es el mismo</button></span>`:""})()}
     ${!p.ult4&&!c&&S.cuentas.length>1?`<span class="miss">El aviso no dice ${p.tipo==="ingreso"?"a qué cuenta entró":"de qué cuenta salió"}: elígela abajo.</span><br>`:""}
     ${p.saldo!=null?`<label class="ck" style="margin:4px 0 0"><input type="checkbox" id="pSaldo"${c?" checked":""}> La alerta dice saldo disponible ${fmt(p.saldo)}: actualizar esa cuenta</label>`:""}
     <span class="note" style="display:block;margin-top:4px">Completa el <strong>concepto</strong> (qué compraste) y guarda.${S.cuentas.length>1?` <button type="button" class="lnk" data-act="pend-trf-open" data-id="${p.id}">¿Fue entre tus cuentas?</button>`:""}</span>
@@ -4103,6 +4123,11 @@ Object.assign(ACT,{
   foto:()=>{if(isDemo()){toast("Sal del ejemplo para poner tu foto");return}$("fotoIn").click()},
   "foto-x":()=>{delete S.cfg.foto;saveMeta("cfg");toast("Foto quitada")},
   "pend-rev":id=>openPend(id),
+  "pend-es":k=>{const [pid,xid]=k.split("|"),p=S.pend.find(y=>y.id===pid),x=S.items.find(y=>y.id===xid);if(!p||!x)return;
+    const old={monto:x.monto,hora:x.hora,ref:x.ref,conf:x.conf},pers=S===R?1:0;
+    x.monto=Math.round(num(p.monto)*100)/100;if(p.hora)x.hora=p.hora;if(p.ref)x.ref=p.ref;x.conf="alerta";if(!isDemo())writeDoc(x.id,x,pers);
+    S.pend=S.pend.filter(y=>y.id!==pid);if(S===R)R.pend=S.pend;saveMeta("pend");pendCtx=null;closeSheet();render();
+    toast(`Unido a ${x.lugar||"tu pago esperado"} · ${fmt(x.monto)}`,"Deshacer",()=>{Object.assign(x,old);["hora","ref","conf"].forEach(k2=>{if(old[k2]==null)delete x[k2]});if(!isDemo())writeDoc(x.id,x,pers);S.pend.push(p);if(S===R)R.pend=S.pend;saveMeta("pend");render()})},
   "pend-item":id=>{closeAll();openPend(id,true)},
   "pend-trf-open":id=>{const p=S.pend.find(x=>x.id===id);if(!p)return;pendCtx=null;closeSheet();trfPend(p)},
   "pend-trf":id=>{const p=S.pend.find(x=>x.id===id);if(!p)return;const a=v("tDe"),b=v("tA"),m=c2(num(v("tM"))),f=v("tF")||p.fecha,n=v("tN").trim();

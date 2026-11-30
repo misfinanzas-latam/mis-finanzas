@@ -1,5 +1,5 @@
 // GENERADO por tools/nucleo.mjs desde www/index.html — no editar a mano.
-// Funciones: D, KW, aprendeTarjeta, bancoTrf, canalTrf, cashAcc, catFor, ctaByNum, dirP, esEfe, esTuyo, genL, hMin, isTC, isTrf, lowN, makePend, mismoLugar, mismoMov, nid, norm, nrmL, num, pad, parseAlerta, pataTrf, pendAdd, pendTrf, pendUne, sinDinero, srcTx, trfAnotada, trfPendT, yaAnotado
+// Funciones: D, KW, aprendeTarjeta, bancoTrf, canalTrf, cashAcc, casiMonto, catFor, ctaByNum, diasEntre, dirP, esEfe, esTuyo, esperado, genL, hMin, isTC, isTrf, lowN, makePend, mismoLugar, mismoMov, nid, norm, nrmL, num, pad, parseAlerta, pataTrf, pendAdd, pendTrf, pendUne, sinDinero, srcTx, trfAnotada, trfPendT, yaAnotado
 let R = { cuentas: [], items: [], pend: [], cfg: {}, reglas: [] }, S = R, HOY = "";
 const todayStr = () => HOY, priv = false, col = null, colE = null, isDemo = () => true;
 const toast = () => {}, render = () => {}, saveMeta = () => {}, writeDoc = () => {}, saveLocal = () => {};
@@ -138,15 +138,24 @@ function pendUne(a,b){a.dup=[...new Set([...(a.dup||[a.source]),...(b.dup||[b.so
   a.raw=(a.raw+"\n\n— También llegó por "+srcTx(b.source)+" —\n"+b.raw).slice(0,4000)}
 function pendTrf(o,i,D){const A=D.cuentas.find(c=>c.id===o.cuenta),B=D.cuentas.find(c=>c.id===i.cuenta);if(!A||!B||A.id===B.id)return false;
   pendUne(o,i);Object.assign(o,{tipo:"trf",clase:"propia",cuenta:A.id,cuenta2:B.id,comercio:"Transferencia entre tus cuentas",cat:""});return true}
-function yaAnotado(p,D){const d=dirP(p);return D.items.find(x=>{if(Math.abs(num(x.monto)-num(p.monto))>.005||x.fecha!==p.fecha)return false;
+const esperado=x=>!!x&&x.tipo!=="ajuste"&&!!(x.fuente||x.fijo||x.venc||x.pla);
+const diasEntre=(a,b)=>Math.round(Math.abs(Date.parse(a+"T12:00:00Z")-Date.parse(b+"T12:00:00Z"))/864e5);
+const casiMonto=(x,p)=>{const dm=Math.abs(num(x.monto)-num(p.monto));return dm<=.005||(esperado(x)&&dm<=Math.max(.05,num(x.monto)*.005))};
+function yaAnotado(p,D){const d=dirP(p);return D.items.find(x=>{if(!casiMonto(x,p)||(x.fecha!==p.fecha&&!(esperado(x)&&x.fecha&&p.fecha&&diasEntre(x.fecha,p.fecha)<=3)))return false;
     if(x.ref&&p.ref&&x.ref===p.ref)return true;
     if(x.tipo==="ajuste"){if(!isTrf(x))return false;return d==="trf"?(x.cuenta===p.cuenta||x.cuenta===p.cuenta2):(!!p.cuenta&&x.cuenta===p.cuenta&&(d==="out"?x.aj<0:x.aj>0))}
     if(d==="trf"||(d==="in")!==(x.tipo==="ingreso"))return false;if(p.cuenta&&x.cuenta&&p.cuenta!==x.cuenta&&!(x.origen==="siri"&&mismoLugar(x.lugar,p.comercio)))return false;
     const hx=hMin(x.hora),hp=hMin(p.hora);if(hx!=null&&hp!=null)return Math.abs(hx-hp)<=10;
-    if(x.ts&&p.ts&&Math.abs(x.ts-p.ts)>6*36e5)return false;
+    // anotado a mano o desde tus pagos esperados (sin hora): la misma cuenta, el mismo día y el mismo monto ya es lo mismo, aunque la alerta llegue horas después
+    if(hx==null&&x.origen!=="alerta"&&!!p.cuenta&&x.cuenta===p.cuenta)return true;
+    if(x.fecha!==p.fecha||x.ts&&p.ts&&Math.abs(x.ts-p.ts)>6*36e5)return false;
     return mismoLugar(x.lugar,p.comercio)||(x.origen==="alerta"&&!!p.cuenta&&x.cuenta===p.cuenta)})||null}
 function pendAdd(p,D){D=D||S;const L=D.pend||(D.pend=[]);if(p.monto==null||p.source==="ticket"){L.push(p);return {k:"new",t:p}}
-  const done=yaAnotado(p,D);if(done){if(done.origen==="siri"&&p.cuenta&&done.cuenta!==p.cuenta&&D.cuentas.some(c=>c.id===p.cuenta)){done.cuenta=p.cuenta;if(p.hora)done.hora=p.hora;done.conf="alerta";writeDoc(done.id,done,D===R?1:0)}return {k:"done",t:done}}
+  const done=yaAnotado(p,D);if(done){if(done.origen==="siri"&&p.cuenta&&done.cuenta!==p.cuenta&&D.cuentas.some(c=>c.id===p.cuenta)){done.cuenta=p.cuenta;if(p.hora)done.hora=p.hora;done.conf="alerta";writeDoc(done.id,done,D===R?1:0);return {k:"done",t:done}}
+    if(done.tipo!=="ajuste"&&done.origen!=="alerta"&&done.origen!=="siri"&&done.conf!=="alerta"){const old={monto:done.monto,hora:done.hora,ref:done.ref,conf:done.conf};
+      if(!done.hora&&p.hora)done.hora=p.hora;if(!done.ref&&p.ref)done.ref=p.ref;done.conf="alerta";const aj=Math.abs(num(done.monto)-num(p.monto))>.005;if(aj)done.monto=Math.round(num(p.monto)*100)/100;
+      writeDoc(done.id,done,D===R?1:0);return {k:"done",t:done,conf:1,old,aj}}
+    return {k:"done",t:done}}
   for(const a of L){if(a.source==="ticket"||!mismoMov(a,p,20))continue;const da=dirP(a),dp=dirP(p);
     if(da===dp){if(a.ref&&p.ref&&a.ref===p.ref){pendUne(a,p);return {k:"dup",t:a}}
       if(!mismoMov(a,p))continue;
