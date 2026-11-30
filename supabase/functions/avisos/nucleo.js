@@ -134,6 +134,7 @@ function aprendeTarjeta(d,cid,D){const c=D.cuentas.find(x=>x.id===cid);if(!c||!d
 function pendUne(a,b){a.dup=[...new Set([...(a.dup||[a.source]),...(b.dup||[b.source])])];a.ids=[...new Set([...(a.ids||[]),b.id,...(b.ids||[])])];
   ["saldo","hora","ult4","tipoNum","medio","cuenta","alc","cuenta2","dest","ref"].forEach(k=>{if((a[k]==null||a[k]==="")&&b[k]!=null&&b[k]!=="")a[k]=b[k]});
   if(genL(a.comercio)&&!genL(b.comercio))a.comercio=b.comercio;if(!a.cat&&b.cat)a.cat=b.cat;
+  if(/^(enviada|recibida)$/.test(b.clase||"")&&/^(|compra|deposito)$/.test(a.clase||"")){a.clase=b.clase;if(b.cat)a.cat=b.cat}
   a.raw=(a.raw+"\n\n— También llegó por "+srcTx(b.source)+" —\n"+b.raw).slice(0,4000)}
 function pendTrf(o,i,D){const A=D.cuentas.find(c=>c.id===o.cuenta),B=D.cuentas.find(c=>c.id===i.cuenta);if(!A||!B||A.id===B.id)return false;
   pendUne(o,i);Object.assign(o,{tipo:"trf",clase:"propia",cuenta:A.id,cuenta2:B.id,comercio:"Transferencia entre tus cuentas",cat:""});return true}
