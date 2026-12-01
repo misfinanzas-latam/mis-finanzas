@@ -1,5 +1,5 @@
 // GENERADO por tools/nucleo.mjs desde www/index.html — no editar a mano.
-// Funciones: D, KW, aprendeTarjeta, bancoTrf, canalTrf, cashAcc, casiMonto, catFor, ctaByNum, diasEntre, dirP, esEfe, esTuyo, esperado, genL, hMin, isTC, isTrf, lowN, makePend, mismoLugar, mismoMov, nid, norm, nrmL, num, pad, parseAlerta, pataTrf, pendAdd, pendTrf, pendUne, sinDinero, srcTx, trfAnotada, trfPendT, yaAnotado
+// Funciones: D, KW, aprendeTarjeta, bancoTrf, canalTrf, cashAcc, casiMonto, catFor, ctaByNum, diasEntre, dirP, esEfe, esTuyo, esperado, genL, hMin, isTC, isTrf, lowN, makePend, mismoLugar, mismoMov, nid, norm, nrmL, num, pad, parseAlerta, pataTrf, pendAdd, pendTrf, pendUne, rawCorto, sinDinero, srcTx, trfAnotada, trfPendT, yaAnotado
 let R = { cuentas: [], items: [], pend: [], cfg: {}, reglas: [] }, S = R, HOY = "";
 const todayStr = () => HOY, priv = false, col = null, colE = null, isDemo = () => true;
 const toast = () => {}, render = () => {}, saveMeta = () => {}, writeDoc = () => {}, saveLocal = () => {};
@@ -13,6 +13,7 @@ const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,
 const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{if(typeof v==="number")return isFinite(v)?v:0;const n=parseFloat(String(v??"").replace(/[$,\s]/g,""));return isFinite(n)?n:0};
 let D=null;
+function rawCorto(t,n){return String(t||"").replace(/\r/g,"").replace(/[ \t\u00a0]+/g," ").replace(/ *\n\s*/g,"\n").trim().slice(0,n||1200)}
 const isTrf=x=>!!x&&x.tipo==="ajuste"&&/^(Transferencia|Traslado|Retiro|Pago de tarjeta) (a|desde) /.test(x.lugar||"");
 const cashAcc=()=>S.cuentas.find(c=>c.sys);
 const KW=[["Supermercado",/selectos|walmart|despensa|pricesmart|price smart|la colonia|supermercado|super |minisuper|tienda/],["Combustible",/\bpuma\b|texaco|\buno\b|shell|gasolin|combustible|diesel|gasolinera/],["Restaurantes y comida",/pollo|campero|pizza|burger|mcdonald|wendy|starbucks|\bcafe\b|restaurante|pupuser|subway|kfc|papa john|jimmy john|taco|wok|comedor|panaderia|biggest|denny/],["Salud y farmacia",/farmacia|hospital|clinica|laboratorio|medic|optica|drogueria/],["Transporte",/uber|indrive|taxi|parqueo|parking|peaje|estacionamiento/],["Servicios (luz, agua, tel.)",/caess|delsur|\baes\b|\banda\b|claro|tigo|movistar|digicel|internet|energia electrica/],["Hogar",/ferreter|freund|vidri|\bepa\b|hardware|hogar/],["Ropa y cuidado personal",/siman|carrion|ropa|zapat|payless|salon|barber|cosmet/],["Entretenimiento",/cinemark|cinepolis|\bcine\b|netflix|spotify/],["Educación",/colegio|escuela|universidad|libreria|papeleria/]];
@@ -98,9 +99,9 @@ const ctaByNum=d=>d?S.cuentas.find(c=>c.num===d||(c.tarjetas||[]).some(t=>t.d===
 function catFor(com){const k=norm(com);if(!k)return "";const r=(S.reglas||[]).find(x=>x.k&&(k.includes(x.k)||x.k.includes(k)));if(r)return r.cat;
   const prev=S.items.slice().reverse().find(x=>x.tipo!=="ingreso"&&norm(x.lugar)===k);if(prev)return prev.cat;const kk=KW.find(([c,re])=>re.test(" "+lowN(com)+" "));return kk?kk[0]:""}
 function makePend(text,source,rowId){
-  if(source==="ticket"){const t=parseTicket(String(text||"")),cc=cashAcc();return{id:rowId?"p"+rowId:nid("p"),raw:String(text).slice(0,2000),source:"ticket",monto:t.total||0,saldo:null,ult4:"",tipoNum:"",medio:"Ticket",comercio:t.lugar||"",key:t.key||"",fecha:t.fecha||todayStr(),tipo:"gasto",cuenta:cc?cc.id:"",cat:t.cat||catFor(t.lugar)||"",ts:Date.now()}}
+  if(source==="ticket"){const t=parseTicket(String(text||"")),cc=cashAcc();return{id:rowId?"p"+rowId:nid("p"),raw:rawCorto(text),source:"ticket",monto:t.total||0,saldo:null,ult4:"",tipoNum:"",medio:"Ticket",comercio:t.lugar||"",key:t.key||"",fecha:t.fecha||todayStr(),tipo:"gasto",cuenta:cc?cc.id:"",cat:t.cat||catFor(t.lugar)||"",ts:Date.now()}}
   const p=parseAlerta(text,todayStr()),c=ctaByNum(p.ult4);
-  const pd={id:rowId?"p"+rowId:nid("p"),raw:String(text).slice(0,2000),source:source||"pegada",monto:p.monto,saldo:p.saldo,ult4:p.ult4,tipoNum:p.tipoNum,medio:p.medio,comercio:p.comercio,fecha:p.fecha||todayStr(),tipo:p.tipo,cuenta:c?c.id:"",cat:p.tipo==="ingreso"?(p.catI||"Otros ingresos"):(p.cat||catFor(p.comercio)||""),ts:Date.now(),clase:p.clase||"",dest:p.dest||"",cuenta2:"",alc:c?c.id:"",hora:p.hora||"",ref:p.ref||""};
+  const pd={id:rowId?"p"+rowId:nid("p"),raw:rawCorto(text),source:source||"pegada",monto:p.monto,saldo:p.saldo,ult4:p.ult4,tipoNum:p.tipoNum,medio:p.medio,comercio:p.comercio,fecha:p.fecha||todayStr(),tipo:p.tipo,cuenta:c?c.id:"",cat:p.tipo==="ingreso"?(p.catI||"Otros ingresos"):(p.cat||catFor(p.comercio)||""),ts:Date.now(),clase:p.clase||"",dest:p.dest||"",cuenta2:"",alc:c?c.id:"",hora:p.hora||"",ref:p.ref||""};
   // ¿es dinero que se mueve entre tus propias cuentas (transferencia, retiro a efectivo, pago de tu tarjeta)?
   const own=(p.nums||[]).map(ctaByNum).filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
   if((p.clase==="trf"||p.clase==="recibida")&&own.length>=2){Object.assign(pd,{clase:"propia",tipo:"trf",cuenta:own[0].id,cuenta2:own[1].id,comercio:"Transferencia entre tus cuentas",cat:""})}
@@ -135,7 +136,7 @@ function pendUne(a,b){a.dup=[...new Set([...(a.dup||[a.source]),...(b.dup||[b.so
   ["saldo","hora","ult4","tipoNum","medio","cuenta","alc","cuenta2","dest","ref"].forEach(k=>{if((a[k]==null||a[k]==="")&&b[k]!=null&&b[k]!=="")a[k]=b[k]});
   if(genL(a.comercio)&&!genL(b.comercio))a.comercio=b.comercio;if(!a.cat&&b.cat)a.cat=b.cat;
   if(/^(enviada|recibida)$/.test(b.clase||"")&&/^(|compra|deposito)$/.test(a.clase||"")){a.clase=b.clase;if(b.cat)a.cat=b.cat}
-  a.raw=(a.raw+"\n\n— También llegó por "+srcTx(b.source)+" —\n"+b.raw).slice(0,4000)}
+  a.raw=(a.raw+"\n\n— También llegó por "+srcTx(b.source)+" —\n"+b.raw).slice(0,2400)}
 function pendTrf(o,i,D){const A=D.cuentas.find(c=>c.id===o.cuenta),B=D.cuentas.find(c=>c.id===i.cuenta);if(!A||!B||A.id===B.id)return false;
   pendUne(o,i);Object.assign(o,{tipo:"trf",clase:"propia",cuenta:A.id,cuenta2:B.id,comercio:"Transferencia entre tus cuentas",cat:""});return true}
 const esperado=x=>!!x&&x.tipo!=="ajuste"&&!!(x.fuente||x.fijo||x.venc||x.pla);
