@@ -3645,33 +3645,55 @@ const DOCN={pend:"«Por revisar»",cfg:"tu configuración",cuentas:"tus cuentas"
 var MALAV=new Set();
 function guardadoMalo(ids){const t="No se pudo guardar "+ids.map(k=>DOCN[k]||"un movimiento").filter((x,i,a)=>a.indexOf(x)===i).join(" ni ")+": es demasiado grande. Lo demás sí se guardó.";
   setStatus(t);const k=ids.join(",");if(!MALAV.has(k)){MALAV.add(k);toast(t)}}
+// Listas (cuentas, por revisar, fijos…) y configuración son un documento cada una. Si otro dispositivo las cambió desde la última
+// vez que este las leyó, se combinan elemento por elemento (o clave por clave) en vez de pisar lo del otro.
+// B: versión de la nube sobre la que se hicieron los cambios de aquí · L: lo de aquí · S: lo que hay ahora en la nube.
+function fusiona(id,B,L,S){const J=x=>JSON.stringify(x);
+  if(!(L&&Array.isArray(L.list))){const o=Object.assign({},S||{});B=B||{};
+    for(const k of new Set([...Object.keys(B),...Object.keys(L||{})]))if(J(L?L[k]:undefined)!==J(B[k])){if(L&&k in L)o[k]=L[k];else delete o[k]}
+    return o}
+  const key=e=>e&&typeof e==="object"&&e.id!=null?"i:"+e.id:"j:"+J(e),mp=a=>new Map((Array.isArray(a)?a:[]).map(e=>[key(e),e]));
+  const Bm=mp(B&&B.list),Lm=mp(L.list),Sm=mp(S&&S.list),out=[];
+  for(const [k,e] of Lm){const b=Bm.get(k),x=Sm.get(k);
+    if(!b||J(e)!==J(b))out.push(e);          // agregado o cambiado aquí: gana lo de aquí
+    else if(x)out.push(x)}                   // sin cambios aquí: lo de la nube (pudo cambiar allá); si allá lo borraron, se respeta
+  for(const [k,x] of Sm)if(!Lm.has(k)&&!Bm.has(k))out.push(x); // agregado en el otro dispositivo
+  return Object.assign({},S||{},L,{list:out})}
 function makeCol(sc){sc=sc||{t:"docs",k:"user_id",v:()=>uid,qk:QK,ok:"Guardado en tu cuenta · privado",ch:()=>"docs-"+uid,save:()=>cacheSave()};
   let queue=lsGet(sc.qk(),{}),flushing=false,again=false,tm=null,dead=false;const mal={};
+  const BK=()=>sc.qk().replace(/^mf\.q\./,"mf.b."),esMeta=(id,b)=>id==="cfg"||!!(b&&Array.isArray(b.list));let base=lsGet(BK(),{});
   async function flush(){
-    if(dead)return;if(flushing){again=true;return}flushing=true;
+    if(dead)return;if(flushing){again=true;return}flushing=true;let fusion=false;
     try{
       for(const id of Object.keys(queue)){const b=queue[id];if(b!==null&&mal[id]===b)continue; // ya rechazado tal cual: no se reenvía
-        const r=b===null?await sb.from(sc.t).delete().eq(sc.k,sc.v()).eq("id",id):await sb.from(sc.t).upsert({[sc.k]:sc.v(),id,body:b,updated_at:new Date().toISOString()});
+        let cuerpo=b;
+        if(b!==null&&esMeta(id,b)){const q=await sb.from(sc.t).select("body").eq(sc.k,sc.v()).eq("id",id).maybeSingle();if(q.error)throw q.error;
+          const srv=q.data?q.data.body:null,sj=srv?JSON.stringify(srv):null,bj=base[id];
+          if(sj!==null&&sj!==bj&&sj!==JSON.stringify(b)){cuerpo=fusiona(id,bj?JSON.parse(bj):null,b,srv);fusion=true}}
+        const r=b===null?await sb.from(sc.t).delete().eq(sc.k,sc.v()).eq("id",id):await sb.from(sc.t).upsert({[sc.k]:sc.v(),id,body:cuerpo,updated_at:new Date().toISOString()});
         // Un rechazo por el contenido (muy grande, dato inválido) no detiene lo demás: ese documento se queda en la cola y se avisa.
         if(r.error){if(sinArreglo(r)){mal[id]=b;continue}throw r.error}
-        delete mal[id];if(queue[id]===b){delete queue[id];lsSet(sc.qk(),queue)}}
+        delete mal[id];if(b!==null&&esMeta(id,b)){base[id]=JSON.stringify(b);lsSet(BK(),base)}
+        if(queue[id]===b){delete queue[id];lsSet(sc.qk(),queue)}}
       if(!dead){const m=Object.keys(mal).filter(k=>k in queue);if(m.length)guardadoMalo(m);else setStatus(sc.ok)}
     }catch(e){if(!dead){setStatus("Sin conexión: se guardará cuando vuelva el internet");if(e&&e.code==="42501"){if(sc.denied)sc.denied();else mfaCheck()}}}
-    flushing=false;if(again&&!dead){again=false;flush()}
+    flushing=false;if(fusion&&!dead&&api.reload)api.reload();if(again&&!dead){again=false;flush()}
   }
   window.addEventListener("online",flush);
   const put=(id,b)=>{queue[id]=b;lsSet(sc.qk(),queue);sc.save();return flush()};
   let vis=null,ch=null;
-  return{flush,pending:()=>Object.keys(queue).length,doc:id=>({set:b=>put(id,clone(b)),delete:()=>put(id,null)}),
+  const api={flush,pending:()=>Object.keys(queue).length,doc:id=>({set:b=>put(id,clone(b)),delete:()=>put(id,null)}),
     onSnapshot(next,err){
       const load=async()=>{if(dead)return;const rows=[];for(let f=0;;f+=1000){const {data,error}=await sb.from(sc.t).select("id,body").eq(sc.k,sc.v()).range(f,f+999);if(error){err&&err(error);return}rows.push(...data);if(data.length<1000)break}
         if(dead)return;if(!rows.length&&!sc.denied&&await mfaCheck())return;
+        rows.forEach(r=>{if(esMeta(r.id,r.body)&&!(r.id in queue))base[r.id]=JSON.stringify(r.body)});lsSet(BK(),base);
         const m=new Map(rows.map(r=>[r.id,r.body]));Object.entries(queue).forEach(([k,b])=>b===null?m.delete(k):m.set(k,b));
         next({docs:[...m].map(([id,b])=>({id,data:()=>b})),metadata:{fromCache:false,hasPendingWrites:false}})};
       load();this.reload=load;
       ch=sb.channel(sc.ch()).on("postgres_changes",{event:"*",schema:"public",table:sc.t,filter:sc.k+"=eq."+sc.v()},()=>{if(dead||Object.keys(queue).length)return;clearTimeout(tm);tm=setTimeout(load,700)}).subscribe();
       vis=()=>{if(!document.hidden&&!Object.keys(queue).length)load()};document.addEventListener("visibilitychange",vis);
       return()=>{dead=true;clearTimeout(tm);window.removeEventListener("online",flush);if(vis)document.removeEventListener("visibilitychange",vis);if(ch)try{sb.removeChannel(ch)}catch(e){}}}};
+  return api;
 }
 // Los identificadores van dentro de atributos HTML: solo letras, números, guion y guion bajo (así los crea la app).
 // Lo que traiga otro formato (p. ej. escrito a mano por otro miembro de un espacio) se descarta al cargar.
@@ -4320,7 +4342,7 @@ Object.assign(ACT,{
   "dif-item":id=>difItem(id),
   "dif-mov":id=>{const x=S.items.find(y=>y.id===id);if(!x)return;const falta=x.aj<0,nx=Object.assign({},x,{tipo:falta?"gasto":"ingreso",cat:v("dCat")||(falta?"Otros":"Otro"),lugar:v("dLug")||(falta?"Gasto sin anotar":"Ingreso sin anotar"),just:true});delete nx.aj;putItem(nx);toast("Registrado");difPanel()},
   "dif-trf":k=>{const [id,o]=k.split("|"),x=S.items.find(y=>y.id===id);if(!x)return;const O=S.cuentas.find(c=>c.id===o),A=S.cuentas.find(c=>c.id===x.cuenta);
-    putItem(Object.assign({},x,{just:true,lugar:(x.aj<0?"Transferencia a ":"Transferencia desde ")+(O.nombre||O.banco)}));addAj(o,num(x.monto),x.aj<0?1:-1,(x.aj<0?"Transferencia desde ":"Transferencia a ")+(A.nombre||A.banco),"Justificación de consolidación",x.fecha);toast("Justificado");difPanel()},
+    const tk={trf:x.trf||nid("t")};putItem(Object.assign({},x,{just:true,lugar:(x.aj<0?"Transferencia a ":"Transferencia desde ")+(O.nombre||O.banco)},tk));addAj(o,num(x.monto),x.aj<0?1:-1,(x.aj<0?"Transferencia desde ":"Transferencia a ")+(A.nombre||A.banco),"Justificación de consolidación",x.fecha,tk);toast("Justificado");difPanel()},
   "dif-ok":id=>{const x=S.items.find(y=>y.id===id),m=v("dMot").trim();if(!x)return;if(!m){toast("Escribe el motivo");$("dMot").focus();return}putItem(Object.assign({},x,{just:true,lugar:m}));toast("Justificado");difPanel()},
   "scango-x":()=>{setTimeout(()=>{$("scanGo").hidden=true},50)},
   rec:()=>{closeUmenu();recPanel()},
