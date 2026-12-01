@@ -292,7 +292,8 @@ textarea.ta{width:100%;min-height:140px;font:15px/1.4 "Hanken Grotesk",sans-seri
 .donut{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;margin:0 0 14px;background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgb(0 0 0/.05),0 10px 24px rgb(0 0 0/.07)}
 .donut svg{width:150px;height:150px;display:block}
 .donut ul{list-style:none;margin:0;padding:0;font-size:13px}
-.donut li{display:flex;align-items:center;gap:6px;padding:3px 0;min-width:0}
+.donut li{display:flex;align-items:center;gap:6px;padding:0;min-height:44px;min-width:0} /* área de toque iOS: 44 px */
+.donut li+li{border-top:.5px solid var(--line)}
 .donut li i{width:10px;height:10px;border-radius:3px;flex:none}
 .donut li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .donut li b{font-variant-numeric:tabular-nums}
