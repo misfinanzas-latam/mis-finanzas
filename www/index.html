@@ -1125,6 +1125,14 @@ tr[data-act]:active td{opacity:.55}.it[role=button]:active{opacity:.7}
 .srr button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px "Hanken Grotesk",sans-serif;cursor:pointer}
 .srtip{margin:16px 4px 0;font-size:13px;color:var(--mut);line-height:1.5}
 .srmore{margin-top:10px}
+/* «Aplicar» en Por revisar: concepto en la misma tarjeta */
+.fx .it>.pq{grid-column:2/4;grid-row:3;display:flex;gap:8px;align-items:center;margin-top:6px;min-width:0}
+.pq .pqn{flex:1;min-width:0;height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px "Hanken Grotesk",sans-serif}
+.pq .pqn:focus{outline:none;border-color:var(--ink)}
+.pq .pay{min-height:44px;padding:0 16px}
+.pacts .pay.sec{background:var(--pl)!important;color:var(--ink)!important;box-shadow:none!important}
+html.qap #sheet,html.qap #panel{visibility:hidden!important}
+@media(max-width:380px){.pq .pay{font-size:0!important;width:44px;padding:0!important;justify-content:center;border-radius:50%;gap:0}.pq .pay .i{width:20px;height:20px}}
 </style></head><body>
 <div class="app">
   <div class="top"><h1 id="hello">Mis finanzas</h1>
@@ -2224,7 +2232,9 @@ function render0(){ensureCash();
   const fm=fijosMes(month),pend=fm.filter(o=>!o.pago),pendT=pend.reduce((s,o)=>s+num(o.f.monto),0),fmT=fm.reduce((s,o)=>s+(o.pago?num(o.pago.monto):num(o.f.monto)),0),paidT=fmT-pendT,td=todayStr();
   if(!S.pend)S.pend=[];const PP=S.pend.slice().sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
   const NG=negCtas();$("negBox").innerHTML=difBanner()+bolsaBanner()+tcBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
+  const pqF=(()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains("pqn")?[a.dataset.pid,a.selectionStart]:null})();
   $("pendBox").innerHTML=PP.length&&ESP?`<button class="negb espab" data-act="esp-use">${ic("bell")}<span><b>${PP.length} alerta${PP.length>1?"s":""} por revisar en Personal</b><em>Son de tus cuentas personales · toca para ir</em></span><i>›</i></button>`:PP.length?`<div class="fx pendc"><div class="fxh"><h2 class="h2i">${ic("bell")}Por revisar (${PP.length})</h2><span class="note">${[PP.some(p=>p.tipo==="gasto")?fmt(PP.reduce((t,p)=>t+(p.tipo==="gasto"?num(p.monto):0),0))+" en gastos":"",PP.some(p=>p.tipo==="ingreso")?"+"+fmt(PP.reduce((t,p)=>t+(p.tipo==="ingreso"?num(p.monto):0),0))+" en depósitos":"",PP.some(p=>p.tipo==="trf")?PP.filter(p=>p.tipo==="trf").length+" entre tus cuentas":""].filter(Boolean).join(" · ")}</span></div><p class="note" style="margin:2px 0 4px">Ponles concepto para que cuenten.</p><ul class="list">${PP.map(pendRow).join("")}</ul></div>`:"";
+  if(pqF){const e=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(pqF[0])+'"]');if(e){e.focus();try{e.setSelectionRange(pqF[1],pqF[1])}catch(x){}}}
   const im=ingMes(month);
   $("lgFree").hidden=!fm.length&&!im.length;
   $("lgAcc").innerHTML=S.cuentas.length?S.cuentas.map(c=>{const sa=ctaSaldo(c),neg=!isTC(c)&&sa<-.004,L=S.items.filter(x=>x.cuenta===c.id).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.ts||0)-(a.ts||0))[0];
@@ -3945,9 +3955,26 @@ function pegarPend(p){const r=pendAdd(p,S);if(S===R)R.pend=S.pend;saveMeta("pend
   if(r.k==="conv")return;
   if(r.k==="trf"){toast(movTx(r.t)+" · unida con la otra alerta");openPend(r.t.id);return}
   if(r.k!=="new")toast("Esa alerta ya la tenías: la uní con la anterior");openPend(r.t.id)}
+// «Aplicar» desde la lista: solo en alertas completas (monto y cuenta; en transferencias, las dos cuentas) que no esperan
+// otra parte ni se parecen a un pago esperado ya aplicado. Las demás siguen con «Revisar».
+var PQN={};
+function pendListo(p){if(!p||p.source==="ticket"||p.monto==null||!(num(p.monto)>0))return false;const hay=id=>!!id&&S.cuentas.some(c=>c.id===id);
+  if(p.tipo==="trf")return hay(p.cuenta)&&hay(p.cuenta2)&&p.cuenta!==p.cuenta2;
+  if(esperaPar(p)||pendEsp(p))return false;return S.cuentas.length<=1||hay(p.cuenta)}
+const pendQ=p=>pendListo(p)?`<span class="pq"><input class="pqn" data-pid="${esc(p.id)}" value="${esc(PQN[p.id]||"")}" placeholder="${p.tipo==="trf"?"Nota (opcional)":"Concepto"}" maxlength="80" enterkeyhint="done" autocomplete="off" aria-label="Concepto"><button class="pay" data-act="pend-apl" data-id="${esc(p.id)}">${ic("check")}Aplicar</button></span>`:"";
+// Guarda la alerta con el MISMO camino que «Revisar» → «Guardar» (mismas reglas y validaciones), sin mostrar la hoja.
+// Si algo falta, la hoja queda visible para completarla.
+function pendAplica(id){const p=S.pend.find(x=>x.id===id);if(!p)return;const inp=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(id)+'"]'),n=((inp&&inp.value)||PQN[id]||"").trim();
+  if(p.tipo!=="trf"&&!n){toast("Escribe el concepto: qué compraste o de qué es");if(inp)inp.focus();return}
+  const H=document.documentElement;H.classList.add("qap");
+  try{if(p.tipo==="trf"){trfPend(p);if($("tN"))$("tN").value=n;ACT["pend-trf"](id)}else{openPend(id);$("fNota").value=n;$("form").requestSubmit()}}
+  finally{H.classList.remove("qap")}
+  if(!S.pend.some(x=>x.id===id))delete PQN[id]}
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pqn"))PQN[t.dataset.pid]=t.value},true);
+document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&t&&t.classList&&t.classList.contains("pqn")){e.preventDefault();t.blur();pendAplica(t.dataset.pid)}},true);
 function pendRow(p){const c=S.cuentas.find(x=>x.id===p.cuenta);const ing=p.tipo==="ingreso",tr=p.tipo==="trf",cn=id=>{const k=S.cuentas.find(x=>x.id===id);return k?k.nombre||k.banco:"¿?"};
-  if(tr)return `<li><div class="it">${bubI("swap","#0ea5e9")}<span class="tx"><b>${p.clase==="retiro"?"Retiro en cajero":p.clase==="pagotc"?"Pago de tarjeta":"Entre tus cuentas"}</b><span><span class="chip">${ic("swap")}${esc(cn(p.cuenta))} → ${esc(cn(p.cuenta2))}</span>${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} · ${dShort(p.fecha)}${p.cuenta&&p.cuenta2?"":" · elige las cuentas"}</span></span><span class="am aj">${p.monto!=null?fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay" data-act="pend-rev" data-id="${esc(p.id)}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${esc(p.id)}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span></div></li>`;
-  return `<li><div class="it">${bub(p.cat||"Otros")}<span class="tx"><b>${esc((p.clase==="enviada"&&p.dest)||p.comercio||(ing?"Depósito a tu cuenta":"Comercio sin leer"))}</b><span>${ing?`<span class="chip ok">${ic("down")}${p.clase==="recibida"?"Transferencia":"Depósito"}</span>`:p.clase==="enviada"?`<span class="chip">${ic("swap")}A terceros</span>`:""}${esperaPar(p)?(espRender(p),`<span class="chip wait">${ic("swap")}Buscando la otra parte…</span>`):""}${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} ${p.ult4?"···"+esc(p.ult4):""} · ${dShort(p.fecha)}${c?"":" · sin cuenta"}</span></span><span class="am ${ing?"pos":""}">${p.monto!=null?(ing?"+":"")+fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay" data-act="pend-rev" data-id="${esc(p.id)}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${esc(p.id)}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span></div></li>`}
+  if(tr)return `<li><div class="it">${bubI("swap","#0ea5e9")}<span class="tx"><b>${p.clase==="retiro"?"Retiro en cajero":p.clase==="pagotc"?"Pago de tarjeta":"Entre tus cuentas"}</b><span><span class="chip">${ic("swap")}${esc(cn(p.cuenta))} → ${esc(cn(p.cuenta2))}</span>${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} · ${dShort(p.fecha)}${p.cuenta&&p.cuenta2?"":" · elige las cuentas"}</span></span><span class="am aj">${p.monto!=null?fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay${pendListo(p)?" sec":""}" data-act="pend-rev" data-id="${esc(p.id)}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${esc(p.id)}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span>${pendQ(p)}</div></li>`;
+  return `<li><div class="it">${bub(p.cat||"Otros")}<span class="tx"><b>${esc((p.clase==="enviada"&&p.dest)||p.comercio||(ing?"Depósito a tu cuenta":"Comercio sin leer"))}</b><span>${ing?`<span class="chip ok">${ic("down")}${p.clase==="recibida"?"Transferencia":"Depósito"}</span>`:p.clase==="enviada"?`<span class="chip">${ic("swap")}A terceros</span>`:""}${esperaPar(p)?(espRender(p),`<span class="chip wait">${ic("swap")}Buscando la otra parte…</span>`):""}${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} ${p.ult4?"···"+esc(p.ult4):""} · ${dShort(p.fecha)}${c?"":" · sin cuenta"}</span></span><span class="am ${ing?"pos":""}">${p.monto!=null?(ing?"+":"")+fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay${pendListo(p)?" sec":""}" data-act="pend-rev" data-id="${esc(p.id)}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${esc(p.id)}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span>${pendQ(p)}</div></li>`}
 function pendDiscard(id){const p=S.pend.find(x=>x.id===id);if(!p)return;
   openPanel(`<h3>¿Descartar esta alerta?</h3>
   <div class="pdxw">${ic("alert")}<span><b>${esc(p.comercio||(p.tipo==="ingreso"?"Ingreso a tu cuenta":"Comercio sin leer"))}</b>${p.monto!=null?fmt(p.monto)+" · ":""}${dShort(p.fecha)}</span></div>
@@ -4295,6 +4322,7 @@ Object.assign(ACT,{
   foto:()=>{if(isDemo()){toast("Sal del ejemplo para poner tu foto");return}$("fotoIn").click()},
   "foto-x":()=>{delete S.cfg.foto;saveMeta("cfg");toast("Foto quitada")},
   "pend-rev":id=>openPend(id),
+  "pend-apl":id=>pendAplica(id),
   srch:()=>srOpen(),
   "sr-close":()=>srClose(),
   "sr-x":()=>{$("srQ").value="";SR.n=60;srRun();$("srQ").focus()},
