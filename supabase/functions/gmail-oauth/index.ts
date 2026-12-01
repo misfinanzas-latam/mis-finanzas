@@ -1,7 +1,9 @@
 // Conectar Gmail con un toque (OAuth de Google, permiso de solo lectura).
 // POST (con la sesión del usuario) -> devuelve la URL de Google.
-// GET  (vuelta de Google con ?code&state) -> guarda el permiso y regresa a la app.
+// GET  (vuelta de Google con ?code&state) -> regresa a la app; aquí no se guarda nada.
+// POST {accion:"fin", code, state} (con la sesión) -> guarda el permiso solo si lo pidió esa misma cuenta.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { nuevoState, vuelta, puedeTerminar } from "./estado.js";
 
 const CID = Deno.env.get("GOOGLE_CLIENT_ID") || "";
 const CSEC = Deno.env.get("GOOGLE_CLIENT_SECRET") || "";
@@ -26,12 +28,6 @@ async function sellar(t: string) {
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await llave(), te.encode(t)));
   return "v1:" + b64(iv) + ":" + b64(c);
 }
-const b64u = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-async function sign(t: string) {
-  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(CSEC), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t))));
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -47,8 +43,32 @@ Deno.serve(async (req) => {
     try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal || ""; } catch (_e) { aal = ""; }
     const mfa = (data.user.factors || []).some((f: { status: string }) => f.status === "verified");
     if (mfa && aal !== "aal2") return json({ ok: false, error: "Confirma tu código de verificación" }, 403);
-    const p = b64u(new TextEncoder().encode(JSON.stringify({ u: data.user.id, e: Date.now() + 15 * 60e3 })));
-    const state = p + "." + (await sign(p));
+    let body: { accion?: string; code?: string; state?: string } = {};
+    try { body = await req.json(); } catch (_e) { body = {}; }
+
+    if (body.accion === "fin") {
+      const ok = await puedeTerminar(String(body.state || ""), data.user.id, CSEC);
+      if ("error" in ok) return json({ ok: false, error: ok.error }, ok.error === "otra-cuenta" ? 403 : 400);
+      const code = String(body.code || "").slice(0, 1000);
+      if (!code) return json({ ok: false, error: "error" }, 400);
+      const tr = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code, client_id: CID, client_secret: CSEC, redirect_uri: SELF, grant_type: "authorization_code" }),
+      });
+      const tk = await tr.json();
+      if (!tk.refresh_token || !tk.access_token) return json({ ok: false, error: "sin-permiso" }, 400);
+      if (!String(tk.scope || "").includes("gmail.readonly")) return json({ ok: false, error: "sin-permiso" }, 400);
+      const prof = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + tk.access_token } })).json();
+      // Lo que ya está en el correo no se importa: solo lo nuevo desde ahora.
+      const ls = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=" + encodeURIComponent("newer_than:3d"), { headers: { Authorization: "Bearer " + tk.access_token } })).json();
+      const seen = (ls.messages || []).map((m: { id: string }) => m.id);
+      const { error: e2 } = await admin.from("gmail_links").upsert({ user_id: ok.u, email: prof.emailAddress || null, refresh_token: await sellar(tk.refresh_token), seen, last_check: new Date().toISOString(), last_error: null });
+      if (e2) return json({ ok: false, error: "error" }, 500);
+      await admin.from("inbox").insert({ user_id: ok.u, source: "gmail", text: "MF-CONEXION gmail" });
+      return json({ ok: true });
+    }
+
+    const state = await nuevoState(data.user.id, CSEC);
     const g = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     g.search = new URLSearchParams({
       client_id: CID, redirect_uri: SELF, response_type: "code", access_type: "offline", prompt: "consent",
@@ -57,32 +77,6 @@ Deno.serve(async (req) => {
     return json({ ok: true, url: g.toString() });
   }
 
-  // GET: vuelta de Google
-  if (url.searchParams.get("error")) return back("cancelado");
-  const code = url.searchParams.get("code") || "", state = url.searchParams.get("state") || "";
-  const [p, s] = state.split(".");
-  if (!p || !s || (await sign(p)) !== s) return back("error");
-  let u = "";
-  try {
-    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
-    if (o.e < Date.now()) return back("vencido");
-    u = o.u;
-  } catch (_e) { return back("error"); }
-
-  const tr = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ code, client_id: CID, client_secret: CSEC, redirect_uri: SELF, grant_type: "authorization_code" }),
-  });
-  const tk = await tr.json();
-  if (!tk.refresh_token || !tk.access_token) return back("sin-permiso");
-  if (!String(tk.scope || "").includes("gmail.readonly")) return back("sin-permiso");
-
-  const prof = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: "Bearer " + tk.access_token } })).json();
-  // Lo que ya está en el correo no se importa: solo lo nuevo desde ahora.
-  const ls = await (await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=" + encodeURIComponent("newer_than:3d"), { headers: { Authorization: "Bearer " + tk.access_token } })).json();
-  const seen = (ls.messages || []).map((m: { id: string }) => m.id);
-  const { error } = await admin.from("gmail_links").upsert({ user_id: u, email: prof.emailAddress || null, refresh_token: await sellar(tk.refresh_token), seen, last_check: new Date().toISOString(), last_error: null });
-  if (error) return back("error");
-  await admin.from("inbox").insert({ user_id: u, source: "gmail", text: "MF-CONEXION gmail" });
-  return back("ok");
+  // GET: vuelta de Google. No se guarda nada aquí: la app termina con su sesión.
+  return Response.redirect(await vuelta(url.searchParams, CSEC, SITE), 302);
 });

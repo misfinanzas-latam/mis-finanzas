@@ -3637,6 +3637,12 @@ const sb=(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase)?window.supabase
 const QK=()=>"mf.q."+uid,CK=()=>"mf.c."+uid;
 function lsGet(k,d){try{const x=localStorage.getItem(k);return x==null?d:JSON.parse(x)}catch(e){return d}}
 function lsSet(k,x){try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}}
+function lsTry(k,x){try{localStorage.setItem(k,JSON.stringify(x));return true}catch(e){return false}}
+// Lo pendiente de subir no se puede perder: si el teléfono no tiene espacio, se liberan la copia de los datos y las versiones
+// base (se vuelven a bajar de la nube) y se reintenta.
+function guardaCola(k,q){if(lsTry(k,q))return true;
+  try{Object.keys(localStorage).filter(x=>/^mf\.(c|b)\./.test(x)).forEach(x=>localStorage.removeItem(x))}catch(e){}
+  if(lsTry(k,q))return true;if(!MALAV.has("lleno")){MALAV.add("lleno");toast("Tu teléfono no tiene espacio: conéctate a internet para no perder lo que anotas.")}return false}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 function cacheSave(){if(uid)lsSet(CK(),{items:R.items,cfg:R.cfg,cuentas:R.cuentas,fuentes:R.fuentes,escs:R.escs,fijos:R.fijos,reglas:R.reglas,pend:R.pend,metas:R.metas,deudas:R.deudas})}
 // Errores que no se arreglan reintentando: datos inválidos (22…), restricciones (23…, p. ej. el límite de 256 KB) o cuerpo muy grande (413).
@@ -3680,7 +3686,7 @@ function makeCol(sc){sc=sc||{t:"docs",k:"user_id",v:()=>uid,qk:QK,ok:"Guardado e
     flushing=false;if(fusion&&!dead&&api.reload)api.reload();if(again&&!dead){again=false;flush()}
   }
   window.addEventListener("online",flush);
-  const put=(id,b)=>{queue[id]=b;lsSet(sc.qk(),queue);sc.save();return flush()};
+  const put=(id,b)=>{queue[id]=b;if(guardaCola(sc.qk(),queue))sc.save();return flush()};
   let vis=null,ch=null;
   const api={flush,pending:()=>Object.keys(queue).length,doc:id=>({set:b=>put(id,clone(b)),delete:()=>put(id,null)}),
     onSnapshot(next,err){
@@ -4418,7 +4424,11 @@ Object.assign(ACT,{
     if(error){b.disabled=false;$("mfaErr").textContent=/code|invalid|expired/i.test(error.message||"")?"Código incorrecto o vencido.":"No se pudo desactivar. Intenta de nuevo.";return}
     mfaOn=false;closePanel();toast("Verificación en dos pasos desactivada")},
   "np-save":async()=>{const p=v("np1");if(p.length<8){$("npErr").textContent="Mínimo 8 caracteres";return}const {error}=await sb.auth.updateUser({password:p});if(error){$("npErr").textContent=auErr(error);return}closePanel();toast("Contraseña actualizada")},
-  "del-account":(_,b)=>{if(!confirmBtn(b,"Toca otra vez: se borra tu cuenta y todo"))return;(async()=>{try{const {data}=await sb.from("espacio_miembros").select("espacio_id").eq("user_id",uid).is("salio",null);for(const m of data||[])await sb.rpc("salir_espacio",{p_espacio:m.espacio_id})}catch(e){}
+  "del-account":(_,b)=>{if(!confirmBtn(b,"Toca otra vez: se borra tu cuenta y todo"))return;(async()=>{
+    // Primero sales de tus espacios compartidos (si eres dueño, pasa a otro miembro y tu nombre se borra). Si no se puede, no se borra nada.
+    try{const {data,error:e1}=await sb.from("espacio_miembros").select("espacio_id").eq("user_id",uid).is("salio",null);if(e1)throw e1;
+      for(const m of data||[]){const r=await sb.rpc("salir_espacio",{p_espacio:m.espacio_id});if(r.error)throw r.error}}
+    catch(e){toast("No se pudo salir de tus espacios compartidos: no se borró nada. Revisa tu conexión e intenta de nuevo.");return}
     const {error}=await sb.rpc("delete_my_account");if(error){if(/mfa_required/.test(error.message||"")){mfaCheck();return}toast("No se pudo eliminar: "+error.message);return}lsDel(CK());lsDel(QK());try{await sb.auth.signOut({scope:"local"})}catch(e){}location.reload()})()}
 });
 const _demoOff=ACT["demo-off"];ACT["demo-off"]=()=>{if(sb&&!uid){S=R;D=null;render();showAuth();return}_demoOff()};
@@ -4440,9 +4450,17 @@ setTimeout(checkUpdate,4000);setInterval(checkUpdate,10*60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 
 // ---------- arranque
-const GRET=new URLSearchParams(location.search).get("gmail");
+const GRET=new URLSearchParams(location.search).get("gmail"),GFIN=GRET==="fin"?new URLSearchParams(location.hash.slice(1)):null;
 const QS=new URLSearchParams(location.search),QTRF=QS.get("trf"),QTAB=QS.get("tab"),QSCAN=QS.get("scan"),QADD=QS.get("add"),QACT=QS.get("act"),QM=QS.get("m"),QEN=QS.get("en"),QUN=QS.get("unirse");let QESP=QS.has("esp")?QS.get("esp").replace(/[^A-Za-z0-9-]/g,"").slice(0,40):null;
-if(GRET||QTRF!==null||QTAB||QSCAN||QADD||QACT||QUN||QESP!==null)history.replaceState(null,"",location.pathname+location.hash);
+if(GRET||QTRF!==null||QTAB||QSCAN||QADD||QACT||QUN||QESP!==null)history.replaceState(null,"",location.pathname+(GFIN?"":location.hash));
+// Vuelta de Google: el permiso se guarda solo si lo pidió esta misma cuenta (el servidor compara la sesión con el pedido).
+async function gmailFin(){const code=GFIN.get("gm")||"",state=GFIN.get("st")||"";if(!code||!state){toast("No se pudo conectar Gmail");return}
+  const M={"otra-cuenta":"Ese permiso de Gmail lo pidió otra cuenta: no se conectó.",vencido:"Se tardó mucho. Toca Conectar otra vez.","sin-permiso":"Falta marcar el permiso de leer correos. Intenta de nuevo y acepta todo."};
+  toast("Conectando Gmail…");
+  try{const {data,error}=await sb.functions.invoke("gmail-oauth",{method:"POST",body:{accion:"fin",code,state}});
+    let e=data&&data.ok?"":((data&&data.error)||"x");if(error){e="x";try{const j=await error.context.json();e=(j&&j.error)||"x"}catch(x){}}
+    if(!e){toast("¡Gmail conectado! Tus alertas llegarán solas.");pullInbox();confetti&&confetti()}else toast(M[e]||"No se pudo conectar Gmail")}
+  catch(x){toast("Sin conexión: no se pudo conectar Gmail")}}
 function start(){
   if(ready)return;ready=true;$("boot").hidden=true;try{plaSyncAll()}catch(e){}render();
   if(QTAB)setTimeout(()=>show(QTAB),300);
@@ -4455,7 +4473,7 @@ function start(){
   if(QUN)setTimeout(()=>{const c=QUN.replace(/[^A-Za-z0-9]/g,"").slice(0,16).toUpperCase();if(!sb||!uid){toast("Entra con tu cuenta para unirte al espacio");return}espPanel(c)},900);
   if(QTRF==="")setTimeout(()=>trfPanel(""),400);
   if(QTRF)setTimeout(async()=>{if(espP)await Promise.race([espP,new Promise(r=>setTimeout(r,4000))]);const [a,b,m]=QTRF.split("|");trfPanel(a||"");setTimeout(()=>{if(b&&$("tA"))$("tA").value=b;if(m&&$("tM"))$("tM").value=m},60)},900);
-  if(GRET)setTimeout(()=>{const M={ok:"¡Gmail conectado! Tus alertas llegarán solas.",cancelado:"Conexión con Gmail cancelada","sin-permiso":"Falta marcar el permiso de leer correos. Intenta de nuevo y acepta todo.",vencido:"Se tardó mucho. Toca Conectar otra vez.","sin-configurar":"La conexión con Google aún no está activada"};toast(M[GRET]||"No se pudo conectar Gmail");if(GRET==="ok"){pullInbox();confetti&&confetti()}},1200);
+  if(GFIN)setTimeout(gmailFin,700);else if(GRET)setTimeout(()=>{const M={ok:"¡Gmail conectado! Tus alertas llegarán solas.",cancelado:"Conexión con Gmail cancelada","sin-permiso":"Falta marcar el permiso de leer correos. Intenta de nuevo y acepta todo.",vencido:"Se tardó mucho. Toca Conectar otra vez.","sin-configurar":"La conexión con Google aún no está activada"};toast(M[GRET]||"No se pudo conectar Gmail");if(GRET==="ok"){pullInbox();confetti&&confetti()}},1200);
   if(isDemo())return;
   if(!R.cfg.onboarded)showOnboarding();else if(R.cfg.pinHash&&recienUsada()&&!(pinF().t>Date.now())){unlocked=true;$("lock").hidden=true}else showLock();
 }
