@@ -3005,6 +3005,9 @@ const plaHtml=(p,raw)=>{const F=raw?fmtR:fmt,L=(t,n,c)=>`<div${c?` class="${c}"`
 // Vacaciones: Art. 177 (15 días + 30% después de un año). Descansadas = ley; trabajadas = trato con la empresa (la ley no permite pagarlas sin descanso).
 // Quincena 25: 50% del sueldo nominal en enero para sueldos de hasta $1,500, sin renta, ISSS ni AFP.
 // Renta de pagos extra: Decreto 10, literal g) (regla de tres con la tabla mensual; si no da retención, se suma al sueldo del mes).
+// Fecha real de un pago extra (aguinaldo, vacaciones): se guarda mes y día; el campo muestra la próxima vez que toca.
+const xProx=(mes,dia)=>{const td=todayStr(),cy=+td.slice(0,4),cm=+td.slice(5,7),ym=(mes>=cm?cy:cy+1)+"-"+pad(mes);return ym+"-"+pad(Math.min(dia,dim(ym)))};
+const xFecha=(id,mes0,dia0)=>{const d=v(id);return /^\d{4}-\d{2}-\d{2}$/.test(d)?{mes:+d.slice(5,7),dia:+d.slice(8,10)}:{mes:mes0,dia:dia0}};
 const mesOpts=(L,sel)=>L.map(m=>`<option value="${m}"${+m===+sel?" selected":""}>${MES[m-1][0].toUpperCase()+MES[m-1].slice(1)}</option>`).join("");
 function antig(ing,ref){if(!ing)return null;const a=Date.parse(ing+"T12:00:00Z"),b=Date.parse(ref+"T12:00:00Z");if(!(a>0)||!(b>0))return null;if(b<a)return {y:-1,d:0};
   const A=new Date(a),B=new Date(b);let y=B.getUTCFullYear()-A.getUTCFullYear();if(B.getUTCMonth()<A.getUTCMonth()||(B.getUTCMonth()===A.getUTCMonth()&&B.getUTCDate()<A.getUTCDate()))y--;return {y,d:Math.round((b-a)/864e5)+1}}
@@ -3014,11 +3017,11 @@ function plaExtras(P,y){if(!P||!(num(P.bruto)>0))return [];const B=plaBase(P),b=
   const extra=(E,dias)=>{const isss=io?capX(b,E,PLA.isss,PLA.isssMax):0,afp=ao?capX(b,E,PLA.afp,PLA.afpMax):0,gE=c2(E-isss-afp);let isr=c2(isrT(gE*30/dias,PLA.T.m)*dias/30);if(!isr&&gE>0)isr=Math.max(0,c2(isrT(B.G+gE,PLA.T.m)-B.isr));return {isss,afp,isr}};
   if(X.ag!==false){const a=antig(ing,y+"-12-12");let dias=15,prop=1;if(a){if(a.y<0)prop=0;else if(a.y>=10)dias=21;else if(a.y>=3)dias=19;else if(a.y<1)prop=Math.min(1,a.d/365)}
     const g=c2(d*dias*prop);if(g>0){const ex=Math.max(0,c2(g-PLA.agEx(y)));let isr=0;if(ex>0){isr=isrT(ex,PLA.T.m);if(!isr)isr=Math.max(0,c2(isrT(B.G+ex,PLA.T.m)-B.isr))}
-      out.push({k:"ag",nombre:"Aguinaldo",mes:+X.agMes||12,dia:15,g,isss:0,afp:0,isr,neto:c2(g-isr),info:`${dias} días${prop<1?" · proporcional":""}${a?"":" (pon tu fecha de ingreso)"} · sin ISSS ni AFP${isr?"":" ni renta"}`})}}
+      out.push({k:"ag",nombre:"Aguinaldo",mes:+X.agMes||12,dia:Math.min(+X.agDia||15,dim(y+"-"+pad(+X.agMes||12))),g,isss:0,afp:0,isr,neto:c2(g-isr),info:`${dias} días${prop<1?" · proporcional":""}${a?"":" (pon tu fecha de ingreso)"} · sin ISSS ni AFP${isr?"":" ni renta"}`})}}
   if(X.vac!==false){const mes=+X.vacMes||12,a=antig(ing,y+"-"+pad(mes)+"-"+pad(dim(y+"-"+pad(mes))));
     if(!a||a.y>=1){const trab=X.vacModo==="trab",ley=c2(b*.65),E=trab?(num(X.vacMonto)>0?c2(num(X.vacMonto)):ley):c2(b*.15);let t;
       if(trab)t=extra(E,15);else{const isss=io?capX(b,E,PLA.isss,PLA.isssMax):0,afp=ao?capX(b,E,PLA.afp,PLA.afpMax):0;t={isss,afp,isr:Math.max(0,c2((isrT(c2(B.G*1.3),PLA.T.m)-B.isr)/2))}}
-      out.push({k:"vac",nombre:trab?"Vacaciones pagadas":"Vacaciones · 30% extra",mes,dia:1,g:E,...t,neto:c2(E-t.isss-t.afp-t.isr),info:trab?"Trabajadas: trato con tu empresa · con ISSS, AFP y renta":`15 días + 30% = ${fmtR(ley)} · el extra del mes es el 30%`})}}
+      out.push({k:"vac",nombre:trab?"Vacaciones pagadas":"Vacaciones · 30% extra",mes,dia:Math.min(+X.vacDia||1,dim(y+"-"+pad(mes))),g:E,...t,neto:c2(E-t.isss-t.afp-t.isr),info:trab?"Trabajadas: trato con tu empresa · con ISSS, AFP y renta":`15 días + 30% = ${fmtR(ley)} · el extra del mes es el 30%`})}}
   if(X.q25!==false&&b<=PLA.q25Max){const a=antig(ing,y+"-01-15");let prop=1;if(a){if(a.y<0)prop=0;else if(a.y<1)prop=Math.min(1,a.d/365)}
     const g=c2(b*.5*prop);if(g>0)out.push({k:"q25",nombre:"Quincena 25",mes:1,dia:20,g,isss:0,afp:0,isr:0,neto:g,info:`50% de tu sueldo${prop<1?" · proporcional":""} · sin descuentos`})}
   (X.otros||[]).forEach((o,i)=>{const E=c2(num(o.monto));if(!(E>0))return;const t=extra(E,30);out.push({k:"o"+i,nombre:o.n||"Otro pago",mes:+o.mes||12,dia:15,g:E,...t,neto:c2(E-t.isss-t.afp-t.isr),info:"Con ISSS, AFP y renta"})});
@@ -3037,7 +3040,7 @@ function plaSync(f){const td=todayStr(),cy=+td.slice(0,4),cm=+td.slice(5,7),old=
   S.fuentes=S.fuentes.filter(x=>x.of!==f.id);if(!f.pla||!(num(f.pla.bruto)>0))return was!=="[]";
   const E0=plaExtras(f.pla,cy),E1=plaExtras(f.pla,cy+1),keys=[...new Set(E0.concat(E1).map(e=>e.k))],add=[];
   keys.forEach(k=>{const e0=E0.find(e=>e.k===k),e1=E1.find(e=>e.k===k),mes=(e0||e1).mes,e=mes>=cm?(e0||e1):(e1||e0),o=old.find(x=>x.k===k);
-    let ini=o&&o.inicio&&+o.inicio.slice(5,7)===e.mes?o.inicio:(mes>=cm&&e0?cy:cy+1)+"-"+pad(e.mes)+"-"+pad(e.dia);if(!o&&f.inicio&&ini<f.inicio)ini=(+ini.slice(0,4)+1)+ini.slice(4);
+    let ini=o&&o.inicio&&o.inicio.slice(5,10)===pad(e.mes)+"-"+pad(e.dia)?o.inicio:(mes>=cm&&e0?cy:cy+1)+"-"+pad(e.mes)+"-"+pad(e.dia);if(!o&&f.inicio&&ini<f.inicio)ini=(+ini.slice(0,4)+1)+ini.slice(4);
     add.push({id:f.id+"-"+k,of:f.id,k,nombre:e.nombre,tipo:f.tipo,freq:"anual",inicio:ini,fin:f.fin||"",monto:e.neto,cuenta:f.cuenta,activo:f.activo!==false,nota:e.info,plx:{lbl:e.nombre,pk:k,g:e.g,isss:e.isss,afp:e.afp,isr:e.isr,otros:0,neto:e.neto}})});
   const i=S.fuentes.findIndex(x=>x.id===f.id);S.fuentes.splice(i>=0?i+1:S.fuentes.length,0,...add);return JSON.stringify(add)!==was}
 function plaSyncAll(){if(isDemo())return;let ch=false;S.fuentes.filter(f=>f.pla&&!f.of).forEach(f=>{if(plaSync(f))ch=true});
@@ -3067,7 +3070,7 @@ function plaDraw(){const b=$("sPlaV");if(!b)return;const I=PLF(),sal=esSueldo(v(
   b.innerHTML=num(v("sBruto"))>0?plaHtml(p,1)+`<p class="pln">${ok?"":"Con esta frecuencia se usa la tabla mensual. "}${p.per>1?"Al mes te depositan "+fmtR(c2(p.neto*p.per))+" · ":""}Renta en el año ≈ ${fmtR(p.isrA)}</p>`
     :`<p class="note" style="margin:0 0 10px">Escribe tu sueldo antes de descuentos y te calculo cuánto te depositan.</p>`;
   $(I.m).value=p.neto>0?p.neto.toFixed(2):"";
-  if($("xRes")){const X=xRead(),trab=X.vacModo==="trab",b=num(v("sBruto"));$("xVacML").hidden=$("xVacLey").hidden=!trab||!X.vac;$("xVacMes").disabled=!X.vac;$("xAgMes").disabled=!X.ag;$("xVacModo").parentElement.hidden=!X.vac;
+  if($("xRes")){const X=xRead(),trab=X.vacModo==="trab",b=num(v("sBruto"));$("xVacML").hidden=$("xVacLey").hidden=!trab||!X.vac;$("xVacF").closest("label").hidden=!X.vac;$("xAgF").closest("label").hidden=!X.ag;$("xVacModo").parentElement.hidden=!X.vac;
     if(trab&&!(num(v("xVacMonto"))>0))$("xVacMonto").placeholder=fmtR(c2(b*.65));
     const P={bruto:b,isss:$("sIsss").checked?undefined:false,afp:$("sAfp").checked?undefined:false,ingreso:v("sIng"),x:X},td=todayStr(),cy=+td.slice(0,4),cm=+td.slice(5,7);
     const nx=(P2,k,mes)=>plaExtras(P2,mes>=cm?cy:cy+1).find(e=>e.k===k)||null;
@@ -3081,10 +3084,10 @@ function plaDraw(){const b=$("sPlaV");if(!b)return;const I=PLF(),sal=esSueldo(v(
     [...document.querySelectorAll("#xOtros .xo")].forEach(r=>{const m=c2(num(r.querySelector(".xom").value)),mes=+r.querySelector(".xomes").value||12,el=r.querySelector(".xov");
       if(!(m>0)||!(b>0)){el.innerHTML="";return}const e=nx(Object.assign({},P,{x:{ag:false,vac:false,q25:false,otros:[{n:r.querySelector(".xon").value.trim(),monto:m,mes}]}}),"o0",mes);if(e){tot+=e.neto;el.innerHTML=val(e)}});
     $("xSum").textContent=tot>0?fmtR(c2(tot))+" al año":""}}
-document.addEventListener("input",e=>{if($("sPlaV")&&(/^(sBruto|sOtros|xVacMonto|sIng)$/.test(e.target.id||"")||e.target.closest&&e.target.closest("#xOtros")))plaDraw()});
-document.addEventListener("change",e=>{if($("sPlaV")&&(/^(sPla|sIsss|sAfp|sFreq|sTipo|obFt|obFf|sBruto|sOtros|sIng|xAg|xAgMes|xVac|xVacMes|xQ25|xVacMonto)$/.test(e.target.id||"")||e.target.closest&&e.target.closest("#xOtros")))plaDraw()});
+document.addEventListener("input",e=>{if($("sPlaV")&&(/^(sBruto|sOtros|xVacMonto|sIng|xAgF|xVacF)$/.test(e.target.id||"")||e.target.closest&&e.target.closest("#xOtros")))plaDraw()});
+document.addEventListener("change",e=>{if($("sPlaV")&&(/^(sPla|sIsss|sAfp|sFreq|sTipo|obFt|obFf|sBruto|sOtros|sIng|xAg|xAgF|xVac|xVacF|xQ25|xVacMonto)$/.test(e.target.id||"")||e.target.closest&&e.target.closest("#xOtros")))plaDraw()});
 const xOtroRow=o=>`<div class="xo"><div class="xog"><input class="xon" placeholder="Ej. Bono" value="${esc(o.n||"")}" aria-label="Nombre del pago"><input class="xom" data-money value="${o.monto?num(o.monto).toFixed(2):""}" aria-label="Monto"><select class="xomes" aria-label="Mes">${mesOpts([1,2,3,4,5,6,7,8,9,10,11,12],o.mes||12)}</select><button type="button" class="dedx" data-act="x-otro-del" aria-label="Quitar este pago">×</button></div><div class="xov"></div></div>`;
-function xRead(){const m=document.querySelector('#xVacModo [aria-pressed="true"]');return {ag:$("xAg").checked,agMes:+v("xAgMes")||12,vac:$("xVac").checked,vacMes:+v("xVacMes")||12,vacModo:m?m.dataset.id:"desc",vacMonto:c2(num(v("xVacMonto"))),q25:$("xQ25").checked,
+function xRead(){const m=document.querySelector('#xVacModo [aria-pressed="true"]'),fa=xFecha("xAgF",12,15),fv=xFecha("xVacF",12,1);return {ag:$("xAg").checked,agMes:fa.mes,agDia:fa.dia,vac:$("xVac").checked,vacMes:fv.mes,vacDia:fv.dia,vacModo:m?m.dataset.id:"desc",vacMonto:c2(num(v("xVacMonto"))),q25:$("xQ25").checked,
   otros:[...document.querySelectorAll("#xOtros .xo")].map(r=>({n:r.querySelector(".xon").value.trim(),monto:c2(num(r.querySelector(".xom").value)),mes:+r.querySelector(".xomes").value||12})).filter(o=>o.monto>0)}}
 // bloque del sueldo (descuentos de ley y prestaciones): formulario de ingreso fijo y configuración inicial
 const PLF=()=>$("obFt")?{t:"obFt",f:"obFf",m:"obFm"}:{t:"sTipo",f:"sFreq",m:"sMonto"};
@@ -3098,8 +3101,8 @@ function plaBox(f,op){const P=f.pla,X=Object.assign({},(P&&P.x)||{},{ing:P&&P.in
     <details class="aladv xpr" id="sPrest"${op?" open":""}><summary>Prestaciones y otros pagos<b id="xSum"></b></summary>
       <label class="f">¿Cuándo entraste a la empresa?<input id="sIng" data-date value="${esc(X.ing||"")}"></label>
       <div id="xRes">
-      <div class="xc" id="xcAg"><div class="xct"><label class="ck"><input type="checkbox" id="xAg"${X.ag!==false?" checked":""}> Aguinaldo</label><select id="xAgMes" aria-label="Mes del aguinaldo">${mesOpts([10,11,12],X.agMes||12)}</select></div><div class="xcv" id="xvAg"></div></div>
-      <div class="xc" id="xcVac"><div class="xct"><label class="ck"><input type="checkbox" id="xVac"${X.vac!==false?" checked":""}> Vacaciones</label><select id="xVacMes" aria-label="Mes de vacaciones">${mesOpts([1,2,3,4,5,6,7,8,9,10,11,12],X.vacMes||12)}</select></div>
+      <div class="xc" id="xcAg"><div class="xct"><label class="ck"><input type="checkbox" id="xAg"${X.ag!==false?" checked":""}> Aguinaldo</label></div><label class="f xdf">Fecha de pago<input id="xAgF" data-date value="${xProx(+X.agMes||12,+X.agDia||15)}" aria-label="Fecha de pago del aguinaldo"></label><div class="xcv" id="xvAg"></div></div>
+      <div class="xc" id="xcVac"><div class="xct"><label class="ck"><input type="checkbox" id="xVac"${X.vac!==false?" checked":""}> Vacaciones</label></div><label class="f xdf">Fecha de pago<input id="xVacF" data-date value="${xProx(+X.vacMes||12,+X.vacDia||1)}" aria-label="Fecha de pago de las vacaciones"></label>
         <div class="xvm"><div class="qseg" id="xVacModo"><button type="button" data-act="x-vm" data-id="desc" aria-pressed="${X.vacModo!=="trab"}">Descansadas</button><button type="button" data-act="x-vm" data-id="trab" aria-pressed="${X.vacModo==="trab"}">Trabajadas</button></div></div>
         <p class="pln" id="xVacLey"${X.vacModo==="trab"?"":" hidden"}>Por ley las vacaciones se descansan; pagarlas sin descanso es un trato con tu empresa.</p>
         <label class="f" id="xVacML"${X.vacModo==="trab"?"":" hidden"}>Te pagan extra por no descansar<input id="xVacMonto" data-money value="${X.vacMonto>0?num(X.vacMonto).toFixed(2):""}" placeholder="15 días + 30%"></label>
