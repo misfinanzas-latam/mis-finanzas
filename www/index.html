@@ -1133,6 +1133,7 @@ tr[data-act]:active td{opacity:.55}.it[role=button]:active{opacity:.7}
 .pacts .pay.sec{background:var(--pl)!important;color:var(--ink)!important;box-shadow:none!important}
 html.qap #sheet,html.qap #panel{visibility:hidden!important}
 @media(max-width:380px){.pq .pay{font-size:0!important;width:44px;padding:0!important;justify-content:center;border-radius:50%;gap:0}.pq .pay .i{width:20px;height:20px}}
+.xhl{outline:2px solid var(--g2);outline-offset:3px;border-radius:12px;transition:outline-color .4s}
 </style></head><body>
 <div class="app">
   <div class="top"><h1 id="hello">Mis finanzas</h1>
@@ -1862,11 +1863,11 @@ function renderFijos(){const m=FM,td=todayStr(),mn=MES[+m.slice(5)-1],ml=mn.toLo
   const pe=im.filter(o=>!o.rec),re=im.filter(o=>o.rec),tR=c2(re.reduce((t,o)=>t+num(o.rec.monto),0)+otros.reduce((t,x)=>t+num(x.monto),0)),tP=c2(pe.reduce((t,o)=>t+num(o.f.monto),0)),tI=c2(tR+tP),nR=re.length+otros.length;
   $("fTot").textContent=fmt(tI);
   $("fCnt").innerHTML=(tI?(tP>.004?`Faltan ${fmt0(tP)}`:"Todo recibido"):"Nada por recibir")+(tI?bar(tR/tI,"#2563eb"):"");
-  const iRow=o=>{const late=!o.rec&&o.venc<td;return `<li><div class="it" data-act="src-edit" data-id="${esc(o.f.of||o.f.id)}" role="button" tabindex="0">${bub(o.f.tipo)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${o.rec?chip("ok","Recibido"):late?chip("late","Atrasado"):chip("pend","Pendiente")} ${dShort(o.venc)} ${rtag(rentaF(o.f))}</span></span><span class="am">${fmt(o.rec?num(o.rec.monto):num(o.f.monto))}</span>${o.rec?`<button class="paid pin" data-act="edit-item" data-id="${esc(o.rec.id)}" aria-label="Ver ingreso">${ic("check")}</button>`:`<button class="pay pin" data-act="inc-rec" data-id="${esc(o.f.id)}|${esc(o.venc)}" aria-label="Recibir">${ic("down")}Recibir</button>`}</div></li>`};
+  const iRow=o=>{const late=!o.rec&&o.venc<td;return `<li><div class="it" data-act="src-edit" data-id="${esc(o.f.id)}" role="button" tabindex="0">${bub(o.f.tipo)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${o.rec?chip("ok","Recibido"):late?chip("late","Atrasado"):chip("pend","Pendiente")} ${dShort(o.venc)} ${rtag(rentaF(o.f))}</span></span><span class="am">${fmt(o.rec?num(o.rec.monto):num(o.f.monto))}</span>${o.rec?`<button class="paid pin" data-act="edit-item" data-id="${esc(o.rec.id)}" aria-label="Ver ingreso">${ic("check")}</button>`:`<button class="pay pin" data-act="inc-rec" data-id="${esc(o.f.id)}|${esc(o.venc)}" aria-label="Recibir">${ic("down")}Recibir</button>`}</div></li>`};
   const oRow=x=>`<li><div class="it" data-act="edit-item" data-id="${esc(x.id)}" role="button" tabindex="0">${bub(x.cat)}<span class="tx"><b>${esc(srcName(x))}</b><span>${chip("ok","Recibido")} ${dShort(x.fecha)} ${rtag(rentaX(x))}</span></span><span class="am">${fmt(num(x.monto))}</span><button class="paid pin" data-act="edit-item" data-id="${esc(x.id)}" aria-label="Ver ingreso">${ic("check")}</button></div></li>`;
   $("incBox").innerHTML=(pe.length?`<ul class="list">${pe.map(iRow).join("")}</ul>`:S.fuentes.length||nR?`<p class="note fxe">${nR?"Ya recibiste todo lo de "+ml+".":"Ningún ingreso fijo con fecha en "+ml+"."}</p>`:"")
     +(nR?`<details class="fxd"><summary><span>Recibidos (${nR})</span><b>${fmt(tR)}</b></summary><ul class="list">${re.map(iRow).join("")}${otros.map(oRow).join("")}</ul></details>`:"");
-  $("srcList").innerHTML=S.fuentes.length?fxNext(S.fuentes,new Set(im.map(o=>o.f.id)),m,({f,d})=>`<li><button class="it" data-act="src-edit" data-id="${esc(f.of||f.id)}">${bub(f.tipo)}<span class="tx"><b>${esc(f.nombre)}</b><span>${when(f,d)} ${rtag(rentaF(f))}</span></span><span class="am">${fmt(num(f.monto))}</span></button></li>`):`<li class="empty">Agrega quién te da dinero: tu salario, remesas, trabajos o negocios.</li>`;
+  $("srcList").innerHTML=S.fuentes.length?fxNext(S.fuentes,new Set(im.map(o=>o.f.id)),m,({f,d})=>`<li><button class="it" data-act="src-edit" data-id="${esc(f.id)}">${bub(f.tipo)}<span class="tx"><b>${esc(f.nombre)}</b><span>${when(f,d)} ${rtag(rentaF(f))}</span></span><span class="am">${fmt(num(f.monto))}</span></button></li>`):`<li class="empty">Agrega quién te da dinero: tu salario, remesas, trabajos o negocios.</li>`;
   // gastos fijos
   const gm=fijosMes(m),gp=gm.filter(o=>!o.pago),gd=gm.filter(o=>o.pago),tD=c2(gd.reduce((t,o)=>t+num(o.pago.monto),0)),tE=c2(gp.reduce((t,o)=>t+num(o.f.monto),0)),tG=c2(tD+tE);
   $("gTot").textContent=fmt(tG);
@@ -1907,7 +1908,7 @@ function renderHoy(){const td=todayStr(),m0=td.slice(0,7),{I,G,B}=hoyItems(),bi=
   if(!S.fuentes.length&&!S.fijos.length&&!B.length){$("hoyBox").innerHTML="";return}
   const tI=I.reduce((t,o)=>t+num(o.f.monto),0)+bi.reduce((t,x)=>t+num(x.l.m),0),tG=G.reduce((t,o)=>t+num(o.f.monto),0)+bg.reduce((t,x)=>t+num(x.l.m),0),n=I.length+G.length+B.length;
   const cd=v=>v<td?chip("late","Atrasado")+" "+dShort(v):chip("pend","Hoy");
-  const iR=o=>`<li><div class="it" data-act="src-edit" data-id="${esc(o.f.of||o.f.id)}" role="button" tabindex="0">${bub(o.f.tipo)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${cd(o.venc)}</span></span><span class="am">${fmt(num(o.f.monto))}</span><button class="pay pin" data-act="inc-rec" data-id="${esc(o.f.id)}|${esc(o.venc)}" aria-label="Recibir">${ic("down")}Recibir</button></div></li>`;
+  const iR=o=>`<li><div class="it" data-act="src-edit" data-id="${esc(o.f.id)}" role="button" tabindex="0">${bub(o.f.tipo)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${cd(o.venc)}</span></span><span class="am">${fmt(num(o.f.monto))}</span><button class="pay pin" data-act="inc-rec" data-id="${esc(o.f.id)}|${esc(o.venc)}" aria-label="Recibir">${ic("down")}Recibir</button></div></li>`;
   const gR=o=>`<li><div class="it" data-act="fijo-edit" data-id="${esc(o.f.id)}" role="button" tabindex="0">${bub(o.f.cat)}<span class="tx"><b>${esc(o.f.nombre)}</b><span>${cd(o.venc)}</span></span><span class="am">${fmt(num(o.f.monto))}</span><button class="pay pout" data-act="fijo-pay" data-id="${esc(o.f.id)}|${esc(o.venc)}" aria-label="Pagar">${ic("check")}Pagar</button></div></li>`;
   const bR=({l,i})=>{const ing=l.t==="i";return `<li><div class="it" data-act="presu-ln" data-id="${esc(m0)}|${esc(i)}" role="button" tabindex="0">${bubI("trend",ing?"#16a34a":"#7c5cff")}<span class="tx"><b>${esc(l.n)}</b><span>${chip("pend","Hoy")} presupuesto</span></span><span class="am">${fmt(num(l.m))}</span><button class="pay ${ing?"pin":"pout"}" data-act="presu-apl" data-id="${esc(m0)}|${esc(i)}" aria-label="${ing?"Recibir":"Pagar"}">${ic(ing?"down":"check")}${ing?"Recibir":"Pagar"}</button></div></li>`};
   let body="";if(I.length||bi.length)body+=`<li class="subh">Ingresos</li>`+I.map(iR).join("")+bi.map(bR).join("");if(G.length||bg.length)body+=`<li class="subh">Egresos</li>`+G.map(gR).join("")+bg.map(bR).join("");
@@ -3059,7 +3060,7 @@ function rentaEst(y){if(salSinBruto())return null;const L=S.fuentes.filter(f=>f.
   return {y,bruto:c2(Bt),G:c2(G),og:O.g,orr:O.r,tenS,ten,imp,res,fija,med,edu,falta,sal:L.length>0}}
 // tus ingresos fijos y si pagan renta (toca uno para cambiarlo)
 function rentaSrc(){const L=S.fuentes.filter(f=>f.activo!==false);if(!L.length)return "";const o={s:0,g:0,r:1,p:2,n:3};
-  return `<h4 class="ah" style="margin:0 0 6px">¿Qué paga renta?</h4><ul class="list rli">${L.slice().sort((a,b)=>o[rentaF(a)]-o[rentaF(b)]).map(f=>`<li><button class="it" data-act="src-edit" data-id="${esc(f.of||f.id)}"><span class="tx"><b>${esc(f.nombre)}</b></span>${rtag(rentaF(f))}</button></li>`).join("")}</ul>`}
+  return `<h4 class="ah" style="margin:0 0 6px">¿Qué paga renta?</h4><ul class="list rli">${L.slice().sort((a,b)=>o[rentaF(a)]-o[rentaF(b)]).map(f=>`<li><button class="it" data-act="src-edit" data-id="${esc(f.id)}"><span class="tx"><b>${esc(f.nombre)}</b></span>${rtag(rentaF(f))}</button></li>`).join("")}</ul>`}
 function plaDraw(){const b=$("sPlaV");if(!b)return;const I=PLF(),sal=esSueldo(v(I.t)),on=sal&&$("sPla").checked;
   $("sPlaL").hidden=!sal;$("sPlaBox").hidden=!on;$("sMontoL").hidden=on;$("sBrutoL").hidden=!on;if($("sRentaL"))$("sRentaL").hidden=on;if(!on)return;
   const fr=v(I.f),ok=["mensual","quincenal","semanal"].includes(fr),p=planilla(v("sBruto"),fr,{isss:$("sIsss").checked,afp:$("sAfp").checked,otros:v("sOtros")});
@@ -3123,7 +3124,10 @@ function srcForm(f,op){f=f||{tipo:"Salario",freq:"mensual",pla:{}};openPanel(`<h
   <label class="ck"><input type="checkbox" id="sAct"${f.activo!==false?" checked":""}> Activo (desmárcalo para pausarlo)</label>
   <label class="f">Contacto o nota<input id="sNota" value="${esc(f.nota)}" placeholder="Ej. llega por Western Union, paga el 15 y 30"></label>
   <div class="g2"><button class="btn full" data-act="close">Cancelar</button><button class="btn solid full" data-act="src-save" data-id="${esc(f.id||"")}">Guardar</button></div>
-  ${f.id?`<button class="btn danger full" style="margin-top:10px" data-act="src-del" data-id="${esc(f.id)}">Eliminar fuente</button>`:""}`);plaDraw()}
+  ${f.id?`<button class="btn danger full" style="margin-top:10px" data-act="src-del" data-id="${esc(f.id)}">Eliminar fuente</button>`:""}`);plaDraw();if(typeof op==="string")xVer(op)}
+// Abierto desde un pago extra (aguinaldo, vacaciones, Quincena 25, otro): lleva a su bloque dentro de Prestaciones y lo resalta.
+function xVer(k){setTimeout(()=>{const q=$("xvQ25"),el=k==="ag"?$("xcAg"):k==="vac"?$("xcVac"):k==="q25"?(q&&(q.closest(".xc")||q)):/^o\d+$/.test(k)?document.querySelectorAll("#xOtros .xo")[+k.slice(1)]:null;
+  if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("xhl");setTimeout(()=>el.classList.remove("xhl"),2200)},120)}
 
 function fijoForm(f){f=f||{freq:"mensual",inicio:todayStr(),cat:"Vivienda",activo:true};openPanel(`<h3>${f.id?"Editar gasto fijo":"Nuevo gasto fijo"}</h3>
   <label class="f">¿Qué pagas?<input id="xNombre" value="${esc(f.nombre)}" placeholder="Ej. Alquiler, colegiatura, préstamo carro"></label>
@@ -3450,7 +3454,7 @@ const ACT={
     closePanel();saveMeta("cuentas");render();toast(Math.abs(dif)>=.005?"Saldo corregido con un ajuste de "+fmt(dif):"Cuenta guardada")},
   "acc-del":(id,b)=>{if(!confirmBtn(b,"Toca otra vez para eliminar"))return;S.cuentas=S.cuentas.filter(c=>c.id!==id);if(S===R)R.cuentas=S.cuentas;closePanel();saveMeta("cuentas")},
   "src-new":()=>srcForm(),
-  "src-edit":id=>{const f=S.fuentes.find(x=>x.id===id),o=f&&f.of&&S.fuentes.find(x=>x.id===f.of);srcForm(o||f,!!o)},
+  "src-edit":id=>{const f=S.fuentes.find(x=>x.id===id),o=f&&f.of&&S.fuentes.find(x=>x.id===f.of);srcForm(o||f,o?String(f.k||"x"):false)},
   "x-vm":k=>{document.querySelectorAll("#xVacModo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===k));plaDraw();if(k==="trab"&&$("xVacMonto"))setTimeout(()=>$("xVacMonto").focus(),60)},
   "x-otro":()=>{$("xOtros").insertAdjacentHTML("beforeend",xOtroRow({}));const r=$("xOtros").lastElementChild;if(r)r.querySelector(".xon").focus();plaDraw()},
   "x-otro-del":(_,b)=>{const r=b.closest(".xo");if(r)r.remove();plaDraw()},
