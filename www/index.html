@@ -1399,7 +1399,7 @@ const sgn=x=>x.tipo==="ingreso"?1:x.tipo==="ajuste"?(x.aj<0?-1:1):-1;
 function ctaMovTxt(c){const L=S.items.filter(x=>x.cuenta===c.id&&(c.ts?(x.ts||0)>c.ts:x.fecha>=(c.fecha||"")));if(!L.length)return "· sin movimientos";const t=L.reduce((a,x)=>a+sgn(x)*num(x.monto),0);return "· "+L.length+" movimiento"+(L.length>1?"s":"")+" "+(t<0?"−":"+")+fmt(Math.abs(t))}
 let MEMO=null;const mm=(k,f)=>{if(!MEMO)return f();if(MEMO.has(k))return MEMO.get(k);const v=f();MEMO.set(k,v);return v};
 function ctaSaldo(c){return mm("cs"+c.id+"|"+c.saldo+"|"+c.ts+"|"+c.fecha,()=>ctaSaldo0(c))}
-function ctaSaldo0(c){return num(c.saldo)+S.items.filter(x=>x.cuenta===c.id&&(c.ts?(x.ts||0)>c.ts:x.fecha>=(c.fecha||""))).reduce((t,x)=>t+sgn(x)*num(x.monto),0)}
+function ctaSaldo0(c,D){return num(c.saldo)+(D||S).items.filter(x=>x.cuenta===c.id&&(c.ts?(x.ts||0)>c.ts:x.fecha>=(c.fecha||""))).reduce((t,x)=>t+sgn(x)*num(x.monto),0)}
 const bub=(c,sm)=>{const [n,col]=catI(c);return `<span class="bub${sm?" sm":""}" style="--c:${col}">${ic(n)}</span>`};
 const bubI=(n,col,cls)=>`<span class="bub ${cls||""}" style="--c:${col}">${ic(n)}</span>`;
 const chip=(k,t)=>`<span class="chip ${k}">${k==="ok"?ic("check"):k==="late"?ic("alert"):ic("clock")}${t}</span>`;
@@ -1797,7 +1797,7 @@ function ajPanel(){PNAV=0;
   ${G("Alertas",[row("notif","bell","#ef4444","Notificaciones y alertas",(S.cfg.rec||{}).push?"Activas":""),row("siri","mic","#6366f1","Anotar con Siri",(S.cfg.alertOk||{}).siri?"Activo":"")])}
   ${G("Seguridad",[row("set-pin","lock","#10b981","PIN de acceso",on(S.cfg.pinHash)),S.cfg.pinHash&&!isDemo()&&bioOK()?row("aj-bio","lock","#14b8a6","Face ID o huella",on(bioId())):"",S.cfg.pinHash&&!isDemo()?row("aj-gr","clock","#0ea5e9","Pedir otra vez",grTx(graceMs())):"",
     userMail&&sb&&!isDemo()?row("mfa","shield","#3b82f6","Verificación en dos pasos",mfaOn?"Activada":""):"",userMail?row("sign-out-all","devices","#64748b","Cerrar sesión en todos los equipos"):""])}
-  ${G("Más",[row("aj-zedit","swap","#f59e0b","Ordenar secciones"),isDemo()?"":row("aj-demo","dots","#8b5cf6","Ver con datos de ejemplo"),
+  ${G("Más",[sb&&uid&&!isDemo()&&!androidDev()?row("widget","wallet","#16a34a","Widget de saldos",R.cfg.widKey?"Activo":""):"",row("aj-zedit","swap","#f59e0b","Ordenar secciones"),isDemo()?"":row("aj-demo","dots","#8b5cf6","Ver con datos de ejemplo"),
     `<a class="ajr" href="privacy.html" target="_blank" rel="noopener"><span class="aji" style="background:#64748b">${ic("info")}</span><span class="ajt">Política de privacidad</span><i class="ajc" aria-hidden="true">›</i></a>`,
     esAdmin&&!isDemo()?row("admin","chart","#0f766e","Panel de la app"):""])}
   ${G("",[userMail?row("sign-out","up","#64748b","Cerrar sesión"):"",ESP?"":row("wipe","alert","#ef4444","Borrar todos mis datos","","neg"),userMail?row("del-account","alert","#ef4444","Eliminar mi cuenta","","neg"):""])}
@@ -2185,7 +2185,7 @@ function renderMov(aR){const qs=$("q").value.trim(),o=qParse(qs);
   let h="",last="";const DT={};xs.forEach(x=>{if(x.tipo!=="ingreso"&&x.tipo!=="ajuste")DT[x.fecha]=(DT[x.fecha]||0)+num(x.monto)});
   trfFold(xs.slice(0,histN)).forEach(x=>{if(x.fecha!==last){h+=(last?"</ul>":"")+`<p class="day"><span><b>${+x.fecha.slice(8)}</b>${MES[+x.fecha.slice(5,7)-1]}${x.fecha.slice(0,4)!==todayStr().slice(0,4)?" "+x.fecha.slice(0,4):""}</span>${DT[x.fecha]?`<em>−${fmt(DT[x.fecha])}</em>`:""}</p><ul class="list">`;last=x.fecha}h+=row(x)});
   $("movList").innerHTML=xs.length?h+"</ul>"+(xs.length>histN?`<button class="btn full" data-act="hist-more" style="margin-top:10px">Ver ${Math.min(100,xs.length-histN)} más (${xs.length-histN} restantes)</button>`:""):`<p class="empty">${q?"Nada coincide con la búsqueda.":"Sin movimientos en "+RGtext(RG())+"."}</p>`}
-function render(){IDXV=(IDXV|0)+1;MEMO=new Map();try{render0();drawDaily()}finally{MEMO=null}zInit();panRefresh();if(SR&&SR.on)srRun()}
+function render(){IDXV=(IDXV|0)+1;MEMO=new Map();try{render0();drawDaily()}finally{MEMO=null}zInit();panRefresh();if(SR&&SR.on)srRun();widPlan()}
 let cashOK=false;setTimeout(()=>{if(!sb){cashOK=true;if(typeof render==="function")render()}},0);
 const cashAcc=()=>S.cuentas.find(c=>c.sys);
 function ensureCash(){if(S!==R||!cashOK||!R.cfg.onboarded||cashAcc())return;
@@ -3662,7 +3662,7 @@ function toast(msg,act,fn){$("toastTx").textContent=msg;const b=$("toastBtn");b.
 async function wipeAll(){
   const ids=R.items.map(x=>x.id).concat(["cfg"],METAS);
   Object.assign(R,blank());S=R;render();
-  if(sb&&uid){await sb.from("inbox").delete().eq("user_id",uid);const r=await sb.from("docs").delete().eq("user_id",uid);if(r.error)toast("No se pudo borrar en la nube; intenta con internet")}else if(col){for(const id of ids){try{await col.doc(id).delete()}catch(e){}}}
+  if(sb&&uid){await widApagar();await sb.from("inbox").delete().eq("user_id",uid);const r=await sb.from("docs").delete().eq("user_id",uid);if(r.error)toast("No se pudo borrar en la nube; intenta con internet")}else if(col){for(const id of ids){try{await col.doc(id).delete()}catch(e){}}}
   if(uid){lsDel(CK());lsDel(QK())}
   try{localStorage.removeItem(KEY);localStorage.removeItem("fin.items")}catch(e){}
   toast("Datos borrados");showOnboarding();
@@ -4086,6 +4086,202 @@ async function newAlertKey(silent){
   if(error){toast("No se pudo crear la clave: "+error.message);return}
   S.cfg.alertKey=k;saveMeta("cfg");if(!silent){alertPanel();toast("Clave nueva creada. Vuelve a conectar tus alertas.")}return k;
 }
+// ---------- Widget de saldos en el iPhone (con la app gratis Scriptable): enlace privado de solo lectura.
+// La clave va en tu configuración (como la de las alertas); en la nube solo queda su hash y una foto con nombre, 4 dígitos, saldo y tipo de cada cuenta.
+const WIDJS=`// Mis Finanzas · widget de saldos (Scriptable)
+// Muestra el saldo de cada cuenta y las alertas por revisar.
+// No compartas este código: lleva tu clave para ver tus saldos.
+// Si anulas el enlace en la app, copia el código otra vez.
+const CLAVE = "__CLAVE__";
+const URL_W = "__URL__";
+
+const fm = FileManager.local();
+const CACHE = fm.joinPath(fm.documentsDirectory(), "mis-finanzas-widget.json");
+const dyn = (a, b) => Color.dynamic(new Color(a), new Color(b));
+const COL = {
+  fondo: dyn("#ffffff", "#1c1c1e"),
+  texto: dyn("#151515", "#f2f2f2"),
+  suave: dyn("#6e6e73", "#a1a1a6"),
+  rojo: dyn("#c62828", "#ff8a80"),
+  ambar: dyn("#a15c00", "#ffc266"),
+  marca: dyn("#b45309", "#fbbf24")
+};
+const fuente = (n, s) => (typeof Font[n] === "function" ? Font[n](s) : Font.systemFont(s));
+const fam = config.widgetFamily || "medium";
+const bloqueo = fam.indexOf("accessory") === 0;
+
+async function leer() {
+  try {
+    const r = new Request(URL_W);
+    r.headers = { "x-widget-key": CLAVE };
+    r.timeoutInterval = 15;
+    const j = await r.loadJSON();
+    const st = (r.response && r.response.statusCode) || 0;
+    if (st === 401 || st === 403) {
+      try { if (fm.fileExists(CACHE)) fm.remove(CACHE); } catch (e) {}
+      return { error: "anulado" };
+    }
+    if (!j || j.ok !== true) throw new Error("respuesta " + st);
+    try { fm.writeString(CACHE, JSON.stringify(j)); } catch (e) {}
+    return j;
+  } catch (e) {
+    try {
+      if (fm.fileExists(CACHE)) {
+        const j = JSON.parse(fm.readString(CACHE));
+        j.sinRed = true;
+        return j;
+      }
+    } catch (e2) {}
+    return { error: "red" };
+  }
+}
+
+function cuando(iso) {
+  const d = new Date(iso || "");
+  if (isNaN(d.getTime())) return "";
+  const hoy = new Date();
+  let h;
+  try { h = d.toLocaleTimeString("es-SV", { hour: "numeric", minute: "2-digit" }); }
+  catch (e) { h = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  if (d.toDateString() === hoy.toDateString()) return "hoy " + h;
+  if (d.toDateString() === new Date(hoy.getTime() - 864e5).toDateString()) return "ayer " + h;
+  let f;
+  try { f = d.toLocaleDateString("es-SV", { day: "numeric", month: "short" }); }
+  catch (e) { f = d.getDate() + "/" + (d.getMonth() + 1); }
+  return f + " " + h;
+}
+
+function etiquetas(cs) {
+  const veces = {};
+  cs.forEach(c => { veces[c.n] = (veces[c.n] || 0) + 1; });
+  return cs.map(c => ({ f: c.f, s: c.s, et: c.n + (veces[c.n] > 1 && c.d ? " ··" + c.d : "") }));
+}
+
+function txt(p, t, tam, color, peso) {
+  const x = p.addText(String(t));
+  x.font = fuente(peso || "systemFont", tam);
+  if (color) x.textColor = color;
+  x.lineLimit = 1;
+  return x;
+}
+
+function crear(j) {
+  const w = new ListWidget();
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  if (!bloqueo) w.backgroundColor = COL.fondo;
+  const rev = j.rev || 0;
+  const cs = etiquetas(j.cuentas || []);
+
+  if (fam === "accessoryInline") {
+    txt(w, j.error ? (j.error === "anulado" ? "Mis Finanzas: enlace anulado" : "Mis Finanzas: sin conexión")
+      : (rev ? rev + " por revisar · " : "") + (cs[0] ? cs[0].et + " " + cs[0].f : "Mis Finanzas"), 12);
+    return w;
+  }
+  if (fam === "accessoryCircular") {
+    w.addAccessoryWidgetBackground = true;
+    txt(w, j.error ? "!" : String(rev), 22, null, "boldSystemFont").centerAlignText();
+    txt(w, j.error ? "MF" : "revisar", 9, null, "mediumSystemFont").centerAlignText();
+    return w;
+  }
+  if (fam === "accessoryRectangular") {
+    if (j.error) {
+      txt(w, "Mis Finanzas", 13, null, "semiboldSystemFont");
+      txt(w, j.error === "anulado" ? "Enlace anulado" : "Sin conexión", 12);
+      return w;
+    }
+    txt(w, rev ? rev + " por revisar" : "Mis Finanzas", 13, null, "semiboldSystemFont");
+    if (!cs.length) txt(w, "Sin cuentas", 12);
+    cs.slice(0, 2).forEach(c => txt(w, c.et + "  " + c.f, 12));
+    return w;
+  }
+
+  const chico = fam === "small";
+  const p = chico ? 14 : 16;
+  w.setPadding(p, p, p, p);
+  const cab = w.addStack();
+  cab.centerAlignContent();
+  txt(cab, "Mis Finanzas", chico ? 12 : 13, COL.marca, "semiboldSystemFont");
+  cab.addSpacer();
+  if (!chico && rev && !j.error) txt(cab, rev + " por revisar", 12, COL.ambar, "semiboldSystemFont");
+  w.addSpacer(chico ? 6 : 8);
+
+  if (j.error) {
+    const t = w.addText(j.error === "anulado"
+      ? "Este enlace ya no sirve. Copia el código otra vez en Mis Finanzas › Ajustes › Widget de saldos."
+      : "Sin conexión. Se intentará otra vez en un rato.");
+    t.font = fuente("systemFont", chico ? 12 : 13);
+    t.textColor = COL.suave;
+    w.addSpacer();
+    return w;
+  }
+
+  const max = { small: 3, medium: 4, large: 9, extraLarge: 14 }[fam] || 4;
+  const tam = chico ? 12 : 14;
+  const vis = cs.length > max ? cs.slice(0, max - 1) : cs;
+  if (!cs.length) txt(w, "Aún no tienes cuentas", tam, COL.suave);
+  vis.forEach((c, i) => {
+    const f = w.addStack();
+    f.centerAlignContent();
+    txt(f, c.et, tam, COL.suave, "mediumSystemFont").minimumScaleFactor = 0.8;
+    f.addSpacer(6);
+    txt(f, c.f, chico ? tam : tam + 1, c.s < 0 ? COL.rojo : COL.texto, "semiboldSystemFont").minimumScaleFactor = 0.6;
+    if (i < vis.length - 1) w.addSpacer(chico ? 3 : 5);
+  });
+  if (cs.length > vis.length) {
+    w.addSpacer(4);
+    txt(w, "+" + (cs.length - vis.length) + " cuentas más", tam - 2, COL.suave);
+  }
+  w.addSpacer();
+  const pie = w.addStack();
+  pie.centerAlignContent();
+  if (chico && rev) txt(pie, rev + " por revisar", 11, COL.ambar, "semiboldSystemFont");
+  else txt(pie, (j.sinRed ? "Sin conexión · " : "") + cuando(j.act), 10, COL.suave);
+  return w;
+}
+
+const datos = await leer();
+const widget = crear(datos);
+if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
+else if (fam === "small") await widget.presentSmall();
+else if (fam === "large") await widget.presentLarge();
+else await widget.presentMedium();
+Script.complete();
+`;
+const WID_URL=()=>(CFG.supabaseUrl||"").replace(/\/+$/,"")+"/functions/v1/widget",widScript=k=>WIDJS.replace("__CLAVE__",k).replace("__URL__",WID_URL());
+var WIDT=0,WIDLAST="";
+function widFoto(){const D=R,cs=(D.cuentas||[]).slice(0,30).map(c=>{const s=Math.round(ctaSaldo0(c,D)*100)/100,ef=isCash(c);
+  return {n:String(c.nombre||c.banco||"Cuenta").slice(0,40),d:ef?"":String(c.num||"").replace(/\D/g,"").slice(-4),f:fmtR(s),s,t:isTC(c)?"tc":ef?"efe":"ban"}});
+  return {v:1,cuentas:cs,rev:(D.pend||[]).length}}
+function widPlan(){if(!sb||!uid||isDemo()||!R.cfg||!R.cfg.widKey)return;clearTimeout(WIDT);WIDT=setTimeout(widSync,2500)}
+async function widSync(){if(!sb||!uid||isDemo()||!R.cfg.widKey||navigator.onLine===false)return;const f=widFoto(),j=JSON.stringify(f);if(j===WIDLAST)return;
+  try{const {error}=await sb.from("widget").update({datos:f,actualizado:new Date().toISOString()}).eq("user_id",uid);if(!error)WIDLAST=j}catch(e){}}
+async function widApagar(){if(!sb||!uid)return true;try{const {error}=await sb.from("widget").update({key_hash:null,datos:null,actualizado:null}).eq("user_id",uid);if(error)return false}catch(e){return false}WIDLAST="";return true}
+function widPanel(){const on=!!R.cfg.widKey,ap=appleDev();
+  openPanel(`<h3>Widget de saldos</h3>
+  <p class="note" style="margin-top:0">El saldo de cada cuenta y tus alertas por revisar, en la pantalla del iPhone. Se hace una sola vez.</p>
+  <ol class="alsteps al3">
+    <li><b>Instala Scriptable</b><span>Es gratis.</span><a class="btn full" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">${ic("down")}Abrir App Store</a></li>
+    <li><b>Copia el código</b><button class="btn yel full" data-act="wid-copy">${ic("copy")}Copiar código</button>${ap?`<a class="lnk" href="scriptable:///add" style="display:inline-flex;align-items:center;align-self:flex-start">Abrir Scriptable ›</a>`:""}</li>
+    <li><b>Pégalo</b><span>En Scriptable toca <b>+</b>, pega el código y ponle de nombre <b>Mis Finanzas</b>.</span></li>
+    <li><b>Agrega el widget</b><span>Mantén presionado el fondo de la pantalla › <b>Editar</b> › <b>Agregar widget</b> › <b>Scriptable</b>. Luego toca el widget › <b>Script</b> › <b>Mis Finanzas</b>.</span></li>
+  </ol>
+  ${on?`<div class="alok">${ic("check")}<b>Enlace activo</b><span>Se actualiza cada vez que abres la app.</span></div>`:""}
+  <p class="note">Quien tenga el código puede ver tus saldos. No lo compartas.</p>
+  ${on?`<button class="btn danger full" data-act="wid-off">Anular enlace</button>`:""}
+  <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`)}
+Object.assign(ACT,{
+  widget:()=>{closeUmenu();widPanel()},
+  "wid-copy":async()=>{if(!sb||!uid||isDemo()){toast("El widget necesita iniciar sesión");return}
+    // se copia primero, dentro del toque (iPhone no deja copiar después de esperar a la red)
+    const nueva=!R.cfg.widKey,k=R.cfg.widKey||[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    try{await navigator.clipboard.writeText(widScript(k))}catch(e){toast("No se pudo copiar");return}
+    if(nueva){const f=widFoto(),{error}=await sb.from("widget").upsert({user_id:uid,key_hash:await sha256hex(k),datos:f,actualizado:new Date().toISOString()},{onConflict:"user_id"});
+      if(error){toast("No se pudo activar el widget. Revisa tu conexión e intenta otra vez.");return}
+      R.cfg.widKey=k;WIDLAST=JSON.stringify(f);saveMeta("cfg")}
+    toast("Código copiado. Pégalo en Scriptable.");widPanel()},
+  "wid-off":async(_,b)=>{if(!confirmBtn(b,"Toca otra vez para anular"))return;if(!(await widApagar())){toast("No se pudo anular. Revisa tu conexión.");return}
+    delete R.cfg.widKey;saveMeta("cfg");toast("Enlace anulado. El widget ya no muestra tus saldos.");widPanel()}
+});
 const ALB=[["Banco Agrícola","bancoagricola"],["BAC Credomatic","credomatic"],["Banco Cuscatlán","bancocuscatlan"],["Davivienda","davivienda"],["Promerica","promerica"],["Banco Hipotecario","bancohipotecario"],["Banco Atlántida","bancoatlantida"],["Banco Azul","bancoazul"],["Banco Industrial","bi.com.sv"],["Fedecrédito","fedecredito"]];
 const alLink=src=>ALERT_URL()+"?key="+S.cfg.alertKey+"&source="+src;
 const gasScript=k=>{const sel=(S.cfg.alBancos||[]).map(n=>(ALB.find(b=>b[0]===n)||[])[1]).filter(Boolean),ext=(S.cfg.alCorreo||"").trim(),rem=[...sel,...(ext?[ext]:[])];
@@ -4531,6 +4727,7 @@ Object.assign(ACT,{
     try{const {data,error:e1}=await sb.from("espacio_miembros").select("espacio_id").eq("user_id",uid).is("salio",null);if(e1)throw e1;
       for(const m of data||[]){const r=await sb.rpc("salir_espacio",{p_espacio:m.espacio_id});if(r.error)throw r.error}}
     catch(e){toast("No se pudo salir de tus espacios compartidos: no se borró nada. Revisa tu conexión e intenta de nuevo.");return}
+    if(!(await widApagar())){toast("No se pudo apagar el widget: no se borró nada. Revisa tu conexión e intenta de nuevo.");return}
     const {error}=await sb.rpc("delete_my_account");if(error){if(/mfa_required/.test(error.message||"")){mfaCheck();return}toast("No se pudo eliminar: "+error.message);return}lsDel(CK());lsDel(QK());try{await sb.auth.signOut({scope:"local"})}catch(e){}location.reload()})()}
 });
 const _demoOff=ACT["demo-off"];ACT["demo-off"]=()=>{if(sb&&!uid){S=R;D=null;render();showAuth();return}_demoOff()};
