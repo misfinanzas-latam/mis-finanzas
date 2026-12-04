@@ -33,12 +33,40 @@ export async function vapidAuth(endpoint: string, pub: string, priv: string, sub
   const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(h + "." + c)));
   return `vapid t=${h}.${c}.${b64u(sig)}, k=${pub}`;
 }
-export async function sendPush(s: { endpoint: string; p256dh: string; auth: string }, data: unknown, pub: string, priv: string) {
-  const body = await encrypt(te.encode(JSON.stringify(data)), s.p256dh, s.auth);
-  const r = await fetch(s.endpoint, {
-    method: "POST",
-    headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "43200", Urgency: "normal", Authorization: await vapidAuth(s.endpoint, pub, priv, "mailto:soporte@misfinanzas.app") },
-    body,
-  });
-  return r.status;
+// Manda un aviso y devuelve la respuesta del servicio (Apple, Google…): estado HTTP y, si falló, el motivo.
+// Urgencia alta: Apple lo entrega al momento; con «normal» puede retrasarlo o no mostrarlo por la batería.
+export async function sendPush(s: { endpoint: string; p256dh: string; auth: string }, data: unknown, pub: string, priv: string, ttl = 43200) {
+  try {
+    const body = await encrypt(te.encode(JSON.stringify(data)), s.p256dh, s.auth);
+    const r = await fetch(s.endpoint, {
+      method: "POST",
+      headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(ttl), Urgency: "high", Authorization: await vapidAuth(s.endpoint, pub, priv, "mailto:soporte@misfinanzas.app") },
+      body,
+    });
+    const motivo = r.status >= 300 ? (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200) : "";
+    return { estado: r.status, motivo };
+  } catch (e) {
+    return { estado: 0, motivo: String((e as Error)?.message || e).slice(0, 200) };
+  }
+}
+export const okPush = (n: number) => n >= 200 && n < 300;
+// La llave privada debe corresponder a la pública con la que el teléfono se suscribió; si no, se rechaza todo aviso.
+export async function llavesOk(pub: string, priv: string) {
+  try {
+    const P = ub64(pub);
+    const jwk = { kty: "EC", crv: "P-256", d: priv, x: b64u(P.slice(1, 33)), y: b64u(P.slice(33, 65)), ext: true };
+    const k = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    const v = await crypto.subtle.importKey("raw", P, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const m = te.encode("prueba"), sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, m);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, v, sig, m);
+  } catch (_e) {
+    return false;
+  }
+}
+// Tras mudar la app de dirección, el teléfono puede quedar suscrito en la dirección vieja (ya no muestra nada) y en la nueva.
+// Si el usuario ya tiene suscripciones de la dirección actual, se usan solo esas; las viejas no se borran.
+export const ORIGEN = "https://misfinanzas-latam.github.io";
+export function vigentes<T extends { origen?: string | null }>(ss: T[]): T[] {
+  const v = ss.filter((s) => s.origen === ORIGEN);
+  return v.length ? v : ss;
 }

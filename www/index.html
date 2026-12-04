@@ -575,7 +575,7 @@ h2.h2i>.i{width:34px!important;height:34px!important;padding:7px;border-radius:1
 .am.aj{color:var(--mut)}
 .jneg{background:#fff!important;color:#e11d48!important;font-weight:800!important;cursor:pointer}
 .negb{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:18px;border:1.5px solid color-mix(in srgb,#e11d48 40%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,#e11d48 12%,var(--card)),var(--card) 70%);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.negb>.i{width:26px;height:26px;color:#e11d48;flex:none}.negb span{flex:1;min-width:0}.negb b{display:block;font-size:15px}.negb em{font-style:normal;font-size:13px;color:var(--mut)}.negb>i{font-style:normal;font-size:22px;color:var(--mut)}
+.negb>.i{width:26px;height:26px;color:#e11d48;flex:none}.negb span{flex:1;min-width:0}.negb>.clipi{flex:none}.negb b{display:block;font-size:15px}.negb em{font-style:normal;font-size:13px;color:var(--mut)}.negb>i{font-style:normal;font-size:22px;color:var(--mut)}
 .jopts{display:grid;gap:8px}
 .jopt{display:grid;gap:2px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
 .jopt b{font-size:15px}.jopt span{font-size:13px;color:var(--mut)}.jopt:active{border-color:var(--g2)}
@@ -685,6 +685,7 @@ a.btn{text-decoration:none}
 .afr b{font-size:13px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .rchk{display:grid;gap:8px;margin:4px 0 14px}.rchk label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}.rchk input{width:22px;height:22px;accent-color:var(--g2);flex:none}
 .espab{border-color:color-mix(in srgb,#6366f1 40%,var(--line))!important;background:linear-gradient(120deg,color-mix(in srgb,#6366f1 12%,var(--card)),var(--card) 70%)!important}.espab>.i{color:#6366f1!important}
+.pushb{border-color:color-mix(in srgb,#0284c7 40%,var(--line))!important;background:linear-gradient(120deg,color-mix(in srgb,#0ea5e9 12%,var(--card)),var(--card) 70%)!important}.pushb .clipi .i{color:#fff}
 .bolsab{border-color:color-mix(in srgb,#059669 40%,var(--line))!important;background:linear-gradient(120deg,color-mix(in srgb,#10b981 12%,var(--card)),var(--card) 70%)!important}.bolsab .clipi .i{color:#fff}
 .scango{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--tint) 96%,transparent);display:grid;align-content:center;gap:16px;padding:24px}
 .scanbig{display:grid;justify-items:center;gap:16px;padding:48px 20px;border-radius:28px;background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--gk);cursor:pointer;box-shadow:0 20px 40px color-mix(in srgb,var(--g2) 40%,transparent)}
@@ -1957,24 +1958,45 @@ function trfPanel(from){if(S.cuentas.length<2){toast("Necesitas al menos 2 cuent
 
 // ---------- recordatorios
 const VAPID="BBXe1s3GZW-pNkqu8kTFHoTclY5dRa_24tT440axK-yaAJVfKtAL2hLKxSW2e5MSPpBgj1-eCG4XV67CzMwLp6c";
-const REC=()=>Object.assign({on:true,min:3,am:"07:00",pm:"21:00",dia:true,sem:true,mes:true,arq:true,arqDia:6,arqHora:"10:00",presu:true,presuHora:"09:00",montos:false,alertas:true},S.cfg.rec||{});
+const REC=()=>Object.assign({on:true,min:3,am:"07:00",pm:"21:00",dia:true,sem:true,mes:true,arq:true,arqDia:6,arqHora:"10:00",presu:true,presuHora:"09:00",montos:false,alertas:true,revisar:true},S.cfg.rec||{});
 const bolsa=()=>{const r=S.cfg.rec||{};return S.cuentas.find(c=>c.id===r.bolsa)||cashAcc()||S.cuentas.find(c=>/cartera|bolsa|billetera/i.test((c.nombre||"")+" "+(c.banco||"")))||S.cuentas.find(c=>isCash(c))};
 function sugBolsa(){const b=bolsa();if(!b)return null;const s=ctaSaldo(b),td=todayStr(),d0=new Date(td+"T12:00");d0.setDate(d0.getDate()-30);const desde=d0.toISOString().slice(0,10);
   const g=S.items.filter(x=>x.cuenta===b.id&&x.tipo!=="ingreso"&&x.tipo!=="ajuste"&&x.fecha>=desde&&x.fecha<=td),first=g.reduce((m,x)=>x.fecha<m?x.fecha:m,td),dias=Math.max(7,Math.round((Date.parse(td)-Date.parse(first))/864e5)+1),prom=g.reduce((t,x)=>t+num(x.monto),0)/dias,sug=Math.max(10,Math.ceil((prom*7-Math.max(s,0))/5)*5);
   const otras=S.cuentas.filter(c=>c.id!==b.id).map(c=>({c,s:ctaSaldo(c)})).sort((a,z)=>z.s-a.s),src=otras.find(o=>o.s>=sug)||otras[0];return{b,s,prom,sug,src:src&&src.c}}
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
+// ---------- Avisos en ESTE teléfono. Cada dirección de la app es una app distinta para el iPhone, con su propio permiso
+// y su propia suscripción: al mudar la app de dirección hay que activarlos otra vez. Al abrir la app se revisa aquí.
+var PUSHE="",PUSHG=""; // PUSHE: "ok" suscrito aquí · "falta" sin suscripción · "" sin revisar · PUSHG: suscripción ya guardada en esta sesión
+const pushSoporta=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const pushQuiere=()=>!!(R.cfg.rec||{}).push; // los activaste en tu cuenta (en este u otro teléfono)
+function pushAqui(){if(!pushSoporta())return "no";const p=Notification.permission;return p==="denied"?"negado":p==="granted"&&PUSHE!=="falta"?"ok":"falta"}
+const vapidK=()=>Uint8Array.from(atob(VAPID.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-VAPID.length%4)%4)),c=>c.charCodeAt(0));
+async function pushGuarda(sub){const j=sub.toJSON();if(PUSHG===j.endpoint)return null;
+  const {error}=await sb.from("push_subs").upsert({endpoint:j.endpoint,user_id:uid,p256dh:j.keys.p256dh,auth:j.keys.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/El_Salvador",origen:location.origin});
+  if(!error)PUSHG=j.endpoint;return error}
+// Si este teléfono ya dio permiso: guarda su suscripción y la crea si se perdió. Si no, Inicio lo pide con un botón.
+async function pushRevisa(){if(!sb||!uid||isDemo()||!pushSoporta())return;const antes=PUSHE;
+  try{if(Notification.permission!=="granted"){PUSHE="";return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub&&pushQuiere())sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidK()}).catch(()=>null);
+    PUSHE=sub?"ok":"falta";if(sub)pushGuarda(sub).catch(()=>{});
+  }catch(e){}finally{if(PUSHE!==antes)render()}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid)pushRevisa()});
 async function pushOn(){if(!sb||!uid){toast("Entra con tu cuenta para activar recordatorios");return false}
-  if(!("serviceWorker" in navigator)||!("PushManager" in window)){toast(isIOS()&&!isStandalone()?"Primero agrega la app a tu pantalla de inicio":"Este navegador no permite notificaciones");return false}
-  const p=await Notification.requestPermission();if(p!=="granted"){toast("Permiso de notificaciones negado. Actívalo en Ajustes › Notificaciones");return false}
-  const reg=await navigator.serviceWorker.ready,k=Uint8Array.from(atob(VAPID.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-VAPID.length%4)%4)),c=>c.charCodeAt(0));
-  const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})),j=sub.toJSON();
-  const {error}=await sb.from("push_subs").upsert({endpoint:j.endpoint,user_id:uid,p256dh:j.keys.p256dh,auth:j.keys.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/El_Salvador"});
-  if(error){toast("No se pudo activar: "+error.message);return false}S.cfg.rec=Object.assign(REC(),{push:true});saveMeta("cfg");return true}
-function recPanel(){const r=REC(),b=bolsa(),ios=isIOS()&&!isStandalone(),perm=("Notification" in window)?Notification.permission:"no";
+  if(!pushSoporta()){toast(isIOS()&&!isStandalone()?"Primero agrega la app a tu pantalla de inicio":"Este navegador no permite notificaciones");return false}
+  const p=await Notification.requestPermission();if(p!=="granted"){toast("Permiso de notificaciones negado. Actívalo en Ajustes › Notificaciones");render();return false}
+  const reg=await navigator.serviceWorker.ready;let sub;
+  try{sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidK()}))}
+  catch(e){PUSHE="falta";render();toast("No se pudo activar en este teléfono. Intenta de nuevo");return false}
+  PUSHG="";const error=await pushGuarda(sub);if(error){toast("No se pudo activar: "+error.message);return false}
+  PUSHE="ok";R.cfg.rec=Object.assign({},R.cfg.rec||{},{push:true});saveMeta("cfg");return true}
+function pushBanner(){if(!pushQuiere()||isDemo()||pushAqui()!=="falta")return "";
+  return `<button class="negb pushb" data-act="push-on"><span class="clipi" style="background:linear-gradient(135deg,#38bdf8,#0284c7)">${ic("bell")}</span><span><b>Activa los avisos en este teléfono</b><em>Para recibir recordatorios y movimientos</em></span><i>›</i></button>`}
+function recPanel(){const r=REC(),b=bolsa(),ios=isIOS()&&!isStandalone(),pa=pushAqui();
   openPanel(`<h3>Recordatorios</h3>
   ${ios?`<div class="alwait" style="margin-bottom:10px"><span>Para recibirlos en tu iPhone: <b>Compartir</b> › <b>Agregar a pantalla de inicio</b>, y abre la app desde ese ícono.</span></div>`:""}
-  ${r.push&&perm==="granted"?`<div class="alok" style="margin-bottom:10px">${ic("check")}<b>Activos en este teléfono</b><span>Llegan como notificación aunque la app esté cerrada.</span></div>`:`<button class="btn yel full" data-act="rec-on" style="margin-bottom:12px">${ic("bell")}Activar notificaciones</button>`}
+  ${pa==="ok"?`<div class="alok" style="margin-bottom:10px">${ic("check")}<b>Activos en este teléfono</b><span>Llegan como notificación aunque la app esté cerrada.</span></div>`:pa==="negado"?`<div class="alwait" style="margin-bottom:10px"><span><b>Bloqueados en este teléfono.</b> Actívalos en Ajustes › Notificaciones › Mis Finanzas.</span></div>`:`<button class="btn yel full" data-act="rec-on" style="margin-bottom:12px">${ic("bell")}Activar notificaciones</button>`}
   <label class="f">Efectivo en tu bolsa<select id="rB">${b?"":`<option value="">— Ninguna —</option>`}${opts(S.cuentas.map(c=>[c.id,(c.nombre||c.banco)+" · "+fmt(ctaSaldo(c))]),b?b.id:"")}<option value="__new">+ Crear “Cartera”</option></select></label>
   <div class="g2"><label class="f">Avisar si baja de<input id="rMin" class="amt" data-money value="${num(r.min)}"></label><label class="f">Revisión de la mañana<input id="rAm" type="time" value="${r.am}"></label></div>
   <label class="f">Hora del cierre<input id="rPm" type="time" value="${r.pm}"></label>
@@ -1982,7 +2004,7 @@ function recPanel(){const r=REC(),b=bolsa(),ios=isIOS()&&!isStandalone(),perm=("
   <label><input type="checkbox" id="rSem"${r.sem?" checked":""}><span>Domingo: cierre de la semana</span></label>
   <label><input type="checkbox" id="rMes"${r.mes?" checked":""}><span>Último día: cierre del mes</span></label>
   <label><input type="checkbox" id="rMon"${r.montos?" checked":""}><span>Mostrar montos en las notificaciones</span></label></div>
-  <div class="g2"><button class="btn full" data-act="rec-test"${r.push?"":" disabled"}>Probar</button><button class="btn solid full" data-act="rec-save">${ic("check")}Guardar</button></div>`)}
+  <div class="g2"><button class="btn full" data-act="rec-test"${pa==="ok"?"":" disabled"}>Probar</button><button class="btn solid full" data-act="rec-save">${ic("check")}Guardar</button></div>`)}
 function bolsaBanner(){const r=REC(),x=sugBolsa();if(!x||!(x.s<num(r.min)))return "";
   return `<button class="negb bolsab" data-act="bolsa-go"><span class="clipi" style="background:linear-gradient(135deg,#34d399,#059669)">${ic("wallet")}</span><span><b>${esc(x.b.nombre||"Tu efectivo")} tiene ${fmt(x.s)}</b><em>${x.src?`¿Pasar ${fmt0(x.sug)} de ${esc(x.src.nombre||x.src.banco)}?`:`Te sugerimos tener ${fmt0(x.sug)}`}${x.prom>0?` · gastas ~${fmt(x.prom)}/día`:""}</em></span><i>›</i></button>`}
 
@@ -2005,23 +2027,24 @@ function difBanner(){const D=difs();if(!D.length)return "";const t=D.reduce((a,x
   return `<button class="negb" data-act="dif-open">${ic("alert")}<span><b>${D.length} diferencia(s) por justificar</b><em>${t<0?"Faltan ":"Sobran "}${fmt(Math.abs(t))} según tu última consolidación</em></span><i>›</i></button>`}
 
 // ---------- notificaciones (submenú)
-function notifPanel(){const r=REC(),row=(act,icn,col,t,sub)=>`<button class="nrow" data-act="${esc(act)}">${bubI(icn,col)}<span><b>${t}</b><em>${sub}</em></span><i>›</i></button>`;
+function notifPanel(){const r=REC(),pa=pushAqui(),row=(act,icn,col,t,sub)=>`<button class="nrow" data-act="${esc(act)}">${bubI(icn,col)}<span><b>${t}</b><em>${sub}</em></span><i>›</i></button>`;
   openPanel(`<h3>Notificaciones y alertas</h3>
   <div class="ngrp"><span class="ngh">En tu teléfono</span>
-  ${row("rec","clock","#0ea5e9","Recordatorios",r.push?"Activos":"Desactivados")}
+  ${row("rec","clock","#0ea5e9","Recordatorios",pa==="ok"?"Activos":pa==="negado"?"Bloqueados":pushQuiere()?"Actívalos aquí":"Desactivados")}
   ${row("arq-set","check","#16a34a","Arqueo semanal",r.arq?`${DIAS[r.arqDia][0].toUpperCase()+DIAS[r.arqDia].slice(1)} a las ${r.arqHora}`:"Apagado")}
   ${row("presu-set","trend","#7c5cff","Presupuesto del mes siguiente",r.presu?`Cada día 30 a las ${r.presuHora}`:"Apagado")}</div>
   <div class="ngrp"><span class="ngh">De tu banco</span>
   ${row("alert-setup","bell","#e11d48","Alertas automáticas",S.cfg.alertKey?"Configuradas":androidDev()?"Correo del banco":"SMS o correo del banco")}
-  ${row("avisos-set","swap","#f97316","Aviso de movimientos",!r.alertas?"Apagado":r.push?"Uno por movimiento":"Activa las notificaciones")}
+  ${row("avisos-set","swap","#f97316","Aviso de movimientos",!r.alertas?"Apagado":pa==="ok"?"Uno por movimiento":"Activa las notificaciones")}
   ${row("paste-alert","inbox","#7c5cff","Pegar alerta","Del portapapeles")}</div>
   <div class="ngrp"><span class="ngh">Accesos directos</span>
   ${row("scut","camera","#f59e0b","Ícono para escanear","Directo a la cámara")}</div>
   <button class="btn full" data-act="close" style="margin-top:10px">Cerrar</button>`)}
 function avisosPanel(){const r=REC(),and=androidDev();openPanel(`<h3>Aviso de movimientos</h3><p class="note" style="margin-top:-6px">Cuando llegan las alertas de tu banco, la app las une y te manda <b>un solo aviso</b> con el resultado: una transferencia, una compra o un depósito.</p>
   <label class="ck"><input type="checkbox" id="avOn"${r.alertas?" checked":""}> Avisarme de cada movimiento nuevo</label>
+  <label class="ck"><input type="checkbox" id="avRev"${r.revisar?" checked":""}> Recordarme si uno lleva 2 horas sin aprobar</label>
   <label class="ck"><input type="checkbox" id="avMon"${r.montos?" checked":""}> Mostrar montos en la pantalla bloqueada</label>
-  ${r.push?"":`<p class="note"><b>Activa las notificaciones</b> en <b>Recordatorios</b> para recibir los avisos.</p>`}
+  ${pushAqui()==="ok"?"":`<p class="note"><b>Activa las notificaciones</b> en <b>Recordatorios</b> para recibir los avisos.</p>`}
   <details class="aladv"><summary>Para no recibir avisos repetidos</summary><ol class="alsteps">
     ${and?"":`<li><b>Atajos:</b> en la automatización, apaga <b>Notificar al ejecutar</b> si aparece.</li>
     <li><b>Mensajes:</b> desliza la conversación del banco y toca <b>Ocultar alertas</b>. Revisa que los movimientos sigan llegando a la app.</li>`}
@@ -2253,7 +2276,7 @@ function render0(){ensureCash();
   // gastos fijos
   const fm=fijosMes(month),pend=fm.filter(o=>!o.pago),pendT=pend.reduce((s,o)=>s+num(o.f.monto),0),fmT=fm.reduce((s,o)=>s+(o.pago?num(o.pago.monto):num(o.f.monto)),0),paidT=fmT-pendT,td=todayStr();
   if(!S.pend)S.pend=[];const PP=S.pend.slice().sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
-  const NG=negCtas();$("negBox").innerHTML=difBanner()+bolsaBanner()+tcBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
+  const NG=negCtas();$("negBox").innerHTML=pushBanner()+difBanner()+bolsaBanner()+tcBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
   const pqF=(()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains("pqn")?[a.dataset.pid,a.selectionStart]:null})();
   $("pendBox").innerHTML=PP.length&&ESP?`<button class="negb espab" data-act="esp-use">${ic("bell")}<span><b>${PP.length} alerta${PP.length>1?"s":""} por revisar en Personal</b><em>Son de tus cuentas personales · toca para ir</em></span><i>›</i></button>`:PP.length?`<div class="fx pendc"><div class="fxh"><h2 class="h2i">${ic("bell")}Por revisar (${PP.length})</h2><span class="note">${[PP.some(p=>p.tipo==="gasto")?fmt(PP.reduce((t,p)=>t+(p.tipo==="gasto"?num(p.monto):0),0))+" en gastos":"",PP.some(p=>p.tipo==="ingreso")?"+"+fmt(PP.reduce((t,p)=>t+(p.tipo==="ingreso"?num(p.monto):0),0))+" en depósitos":"",PP.some(p=>p.tipo==="trf")?PP.filter(p=>p.tipo==="trf").length+" entre tus cuentas":""].filter(Boolean).join(" · ")}</span></div><p class="note" style="margin:2px 0 4px">Ponles concepto para que cuenten.</p><ul class="list">${PP.map(pendRow).join("")}</ul></div>`:"";
   if(pqF){const e=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(pqF[0])+'"]');if(e){e.focus();try{e.setSelectionRange(pqF[1],pqF[1])}catch(x){}}}
@@ -4626,7 +4649,7 @@ Object.assign(ACT,{
   "just":id=>justPanel(id),
   notif:()=>{closeUmenu();notifPanel()},
   "arq-set":()=>arqPanel(),"avisos-set":()=>avisosPanel(),
-"avisos-save":()=>{S.cfg.rec=Object.assign(REC(),{alertas:$("avOn").checked,montos:$("avMon").checked});saveMeta("cfg");toast("Aviso de movimientos guardado");notifPanel()},
+"avisos-save":()=>{S.cfg.rec=Object.assign(REC(),{alertas:$("avOn").checked,montos:$("avMon").checked,revisar:$("avRev").checked});saveMeta("cfg");toast("Aviso de movimientos guardado");notifPanel()},
   "presu-set":()=>{const r=REC();openPanel(`<h3>Presupuesto del mes siguiente</h3><p class="note">Cada día 30 (o el último día si el mes es más corto) te recuerda revisar tus fijos, armar escenarios y aplicar el presupuesto del mes siguiente.</p>
     <label class="ck"><input type="checkbox" id="pOn"${r.presu?" checked":""}> Avisarme cada mes</label><label class="f">Hora<input id="pHora" type="time" value="${r.presuHora}"></label>
     <div class="g2"><button class="btn full" data-act="notif">Volver</button><button class="btn solid full" data-act="presu-save">${ic("check")}Guardar</button></div>`)},
@@ -4651,7 +4674,13 @@ Object.assign(ACT,{
   "scango-x":()=>{setTimeout(()=>{$("scanGo").hidden=true},50)},
   rec:()=>{closeUmenu();recPanel()},
   "rec-on":async()=>{if(await pushOn()){toast("¡Recordatorios activados!");recPanel()}},
-  "rec-test":async()=>{try{await sb.functions.invoke("recordatorios",{body:{accion:"prueba",tipo:"pm"}});toast("Enviada: revisa tus notificaciones")}catch(e){toast("No se pudo enviar")}},
+  "rec-test":async()=>{try{const {data,error}=await sb.functions.invoke("recordatorios",{body:{accion:"prueba",tipo:"pm"}});if(error)throw error;
+    const L=(data&&data.resultados)||[],bien=x=>x.estado>=200&&x.estado<300,n=L.filter(bien).length,mal=L.find(x=>!bien(x));
+    if(n)toast(n>1?`Enviada a tus ${n} teléfonos: revisa tus notificaciones`:"Enviada: revisa tus notificaciones");
+    else if(mal&&(mal.estado===404||mal.estado===410)){PUSHE="falta";PUSHG="";try{const s0=await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(s0)await s0.unsubscribe()}catch(x){}render();recPanel();toast("Este teléfono perdió el permiso: toca Activar notificaciones")}
+    else if(mal){const h=String(mal.servicio||"");toast(`${/apple/.test(h)?"Apple":/google|fcm/.test(h)?"Google":/mozilla/.test(h)?"Mozilla":/windows|notify/.test(h)?"Microsoft":"El servicio de avisos"} no la aceptó (${mal.estado||"sin conexión"})`)}
+    else{PUSHG="";await pushRevisa();toast("Volví a registrar este teléfono: toca Probar otra vez")}}catch(e){toast("No se pudo enviar")}},
+  "push-on":async()=>{if(await pushOn())toast("¡Avisos activados en este teléfono!")},
   "rec-save":()=>{let bid=v("rB");if(bid==="__new"){const c={id:nid("c"),banco:"Efectivo",tipo:"Efectivo",nombre:"Cartera",num:"",saldo:0,fecha:todayStr(),ts:Date.now(),incluir:true};S.cuentas.push(c);saveMeta("cuentas");bid=c.id}
     S.cfg.rec=Object.assign(REC(),{bolsa:bid||"",min:num(v("rMin"))||0,am:v("rAm")||"07:00",pm:v("rPm")||"21:00",dia:$("rDia").checked,sem:$("rSem").checked,mes:$("rMes").checked,montos:$("rMon").checked});saveMeta("cfg");closePanel();toast("Recordatorios guardados")},
   "bolsa-go":()=>{const x=sugBolsa();if(!x)return;trfPanel(x.src?x.src.id:"");setTimeout(()=>{if($("tA"))$("tA").value=x.b.id;if($("tM"))$("tM").value=x.sug},60)},
@@ -4750,8 +4779,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdat
 
 // ---------- arranque
 const GRET=new URLSearchParams(location.search).get("gmail"),GFIN=GRET==="fin"?new URLSearchParams(location.hash.slice(1)):null;
-const QS=new URLSearchParams(location.search),QTRF=QS.get("trf"),QTAB=QS.get("tab"),QSCAN=QS.get("scan"),QADD=QS.get("add"),QACT=QS.get("act"),QM=QS.get("m"),QEN=QS.get("en"),QUN=QS.get("unirse");let QESP=QS.has("esp")?QS.get("esp").replace(/[^A-Za-z0-9-]/g,"").slice(0,40):null;
-if(GRET||QTRF!==null||QTAB||QSCAN||QADD||QACT||QUN||QESP!==null)history.replaceState(null,"",location.pathname+(GFIN?"":location.hash));
+const QS=new URLSearchParams(location.search),QTRF=QS.get("trf"),QTAB=QS.get("tab"),QSCAN=QS.get("scan"),QADD=QS.get("add"),QACT=QS.get("act"),QM=QS.get("m"),QEN=QS.get("en"),QUN=QS.get("unirse"),QREV=(QS.get("rev")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,60);let QESP=QS.has("esp")?QS.get("esp").replace(/[^A-Za-z0-9-]/g,"").slice(0,40):null;
+if(GRET||QTRF!==null||QTAB||QSCAN||QADD||QACT||QUN||QREV||QESP!==null)history.replaceState(null,"",location.pathname+(GFIN?"":location.hash));
 // Vuelta de Google: el permiso se guarda solo si lo pidió esta misma cuenta (el servidor compara la sesión con el pedido).
 async function gmailFin(){const code=GFIN.get("gm")||"",state=GFIN.get("st")||"";if(!code||!state){toast("No se pudo conectar Gmail");return}
   const M={"otra-cuenta":"Ese permiso de Gmail lo pidió otra cuenta: no se conectó.",vencido:"Se tardó mucho. Toca Conectar otra vez.","sin-permiso":"Falta marcar el permiso de leer correos. Intenta de nuevo y acepta todo."};
@@ -4760,11 +4789,23 @@ async function gmailFin(){const code=GFIN.get("gm")||"",state=GFIN.get("st")||""
     let e=data&&data.ok?"":((data&&data.error)||"x");if(error){e="x";try{const j=await error.context.json();e=(j&&j.error)||"x"}catch(x){}}
     if(!e){toast("¡Gmail conectado! Tus alertas llegarán solas.");pullInbox();confetti&&confetti()}else toast(M[e]||"No se pudo conectar Gmail")}
   catch(x){toast("Sin conexión: no se pudo conectar Gmail")}}
+// Al tocar un aviso: abre ese movimiento listo para aprobar; si son varios (rev=1) o ya no está, «Por revisar» en Inicio.
+async function revAbrir(id){const t0=Date.now(),z=ms=>new Promise(r=>setTimeout(r,ms));
+  while(!$("lock").hidden&&Date.now()-t0<9e4)await z(400); // primero tu PIN
+  if(isDemo()||!R.cfg.onboarded||!$("lock").hidden)return;
+  const busca=()=>id==="1"?null:R.pend.find(x=>x.id===id||(x.ids||[]).includes(id));
+  let p=busca();for(let i=0;!p&&id!=="1"&&i<8;i++){if(!i)await pullInbox();else await z(400);p=busca()} // la alerta puede seguir en la bandeja
+  if(ESP)espUse(null);show("inicio");
+  if(p){openPend(p.id);return}
+  if(id!=="1")toast(R.pend.length?"Ese movimiento ya no está por revisar":"Ya no tienes movimientos por revisar");
+  if(R.pend.length)setTimeout(()=>{const b=$("pendBox"),r=b&&b.getBoundingClientRect();if(r&&r.top>innerHeight*.45)window.scrollTo({top:scrollY+r.top-84,behavior:"smooth"})},120)}
 function start(){
   if(ready)return;ready=true;$("boot").hidden=true;try{plaSyncAll()}catch(e){}render();
   if(QTAB)setTimeout(()=>show(QTAB),300);
   if(QSCAN)setTimeout(()=>{$("scanGo").hidden=false},300);
   if(QACT==="cons")setTimeout(()=>{show("cuentas");consPanel()},500);
+  if(QREV)setTimeout(()=>revAbrir(QREV),600);
+  setTimeout(pushRevisa,1500);
   $("scanBig").addEventListener("click",()=>setTimeout(()=>{$("scanGo").hidden=true},300));
   if(QADD==="g")setTimeout(()=>{const m=monParse(QM),en=String(QEN||"").replace(/\s+/g," ").trim().slice(0,80);
     if((m!=null&&m>0)||en)openSheet({tipo:"gasto",monto:m>0&&m<1e7?Math.round(m*100)/100:"",lugar:en,cat:(en&&catFor(en))||undefined});else ACT["add-g"]()},400);

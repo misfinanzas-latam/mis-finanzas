@@ -55,3 +55,32 @@ export function texto(t, D, M) {
   const q = (t.clase === "enviada" && t.dest) || t.comercio;
   return { title: t.clase === "enviada" ? "Transferencia a otra persona" : q ? "Compra" : "Débito", body: `${q ? q + " · " : ""}${n(t.cuenta)}${m}` };
 }
+
+// ---------- Recordatorio: movimientos que llevan 2 horas sin aprobar
+export const RECORDAR = 2 * 3600e3;
+// de 10 p. m. a 7 a. m. no se manda: se juntan y salen a las 7
+export const deNoche = (hora) => hora >= 22 || hora < 7;
+// «Recordarme si uno lleva 2 horas sin aprobar» (encendido por defecto); no depende de «Avisarme de cada movimiento»
+export const recuerda = (cfg) => ((cfg && cfg.rec) || {}).revisar !== false;
+// Los que siguen por aprobar: los de «Por revisar» en la app y los de la bandeja que la app todavía no abre,
+// unidos igual que en la app (una transferencia entre tus cuentas es un solo movimiento). No cambia D.
+export function olvidados(rows, D, now, hoy) {
+  D = { cfg: D.cfg || {}, cuentas: D.cuentas || [], items: D.items || [], reglas: D.reglas || [], pend: (D.pend || []).map((p) => ({ ...p })) };
+  usar(D, hoy);
+  for (const r of rows) {
+    if (!util(r)) continue;
+    const p = makePend(r.text, r.source, r.id), t = Date.parse(r.created_at || "");
+    if (t) p.ts = t;
+    pendAdd(p, D);
+  }
+  return { D, lista: D.pend.filter((p) => (p.ts || 0) > 0 && now - p.ts >= RECORDAR) };
+}
+// Un solo aviso: si es uno, abre ese movimiento listo para aprobar; si son varios, abre «Por revisar».
+export function recordatorio(lista, D, M, site) {
+  if (lista.length === 1) {
+    const t = lista[0], x = texto(t, D, M);
+    return { title: "Sin aprobar: " + x.title, body: x.body + " · Toca para aprobarlo.", url: site + "?esp=&rev=" + encodeURIComponent(t.id), tag: "rev-" + t.id };
+  }
+  const cual = lista.slice(0, 3).map((t) => texto(t, D, false).body.split(" · ")[0]);
+  return { title: `${lista.length} movimientos sin aprobar`, body: cual.join(" · ") + (lista.length > 3 ? "…" : "") + ". Toca para revisarlos.", url: site + "?esp=&rev=1", tag: "rev-" + lista.map((t) => t.id).join("-").slice(0, 60) };
+}

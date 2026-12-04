@@ -1,0 +1,3 @@
+-- Recordatorio de movimientos sin aprobar: cada 5 minutos llama a «avisos» con {recordar:true},
+-- solo si alguien tiene algo en «Por revisar» o alertas de hace más de 2 horas sin abrir.
+select cron.schedule('avisos-recordar-5min', '*/5 * * * *', $$select net.http_post(url:='https://dxjyxmlknhjokkbatqla.supabase.co/functions/v1/avisos',headers:=jsonb_build_object('Content-Type','application/json','x-cron-key',(select value from public.app_secrets where name='cron_key')),body:='{"recordar":true}'::jsonb,timeout_milliseconds:=55000) where exists (select 1 from public.docs where id='pend' and jsonb_array_length(coalesce(body->'list','[]'::jsonb))>0) or exists (select 1 from public.inbox where created_at < now() - interval '2 hours')$$);

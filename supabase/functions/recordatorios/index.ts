@@ -1,8 +1,10 @@
 // Recordatorios con notificaciones del sistema (Web Push).
 // pg_cron la llama cada 15 min con su clave secreta. Con sesión del usuario: {accion:"prueba"} manda una de prueba.
+// Con la clave: {accion:"diag", uid} manda una de prueba a ese usuario y devuelve lo que respondió el servicio (Apple, Google…).
+// Cada envío guarda en push_log la respuesta del servicio; si falla, se reintenta en la siguiente vuelta (hasta 3 veces).
 // Por privacidad, los montos solo aparecen si el usuario activó "Mostrar montos en las notificaciones".
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { sendPush } from "./webpush.ts";
+import { llavesOk, okPush, sendPush, vigentes } from "./webpush.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const SITE = "https://misfinanzas-latam.github.io/mis-finanzas/";
@@ -189,29 +191,48 @@ Deno.serve(async (req) => {
     for (let i = 0; i < k.length && i < c.length; i++) d |= k.charCodeAt(i) ^ c.charCodeAt(i);
     if (d !== 0) return json({ ok: false, error: "No autorizado" }, 401);
   }
+  const servicio = (e: string) => { try { return new URL(e).host; } catch (_e) { return "?"; } };
+  if (!only && body.accion === "diag" && typeof body.uid === "string") {
+    const { data: ss } = await admin.from("push_subs").select("*").eq("user_id", body.uid);
+    const subs = [];
+    for (const s of ss || []) {
+      const r = await sendPush(s, { title: "Prueba de avisos", body: "Si ves esto, los avisos de Mis Finanzas ya te llegan.", url: SITE, tag: "prueba-" + Date.now() }, K.vapid_public, K.vapid_private, 600);
+      subs.push({ servicio: servicio(s.endpoint), creada: s.created_at, ...r });
+    }
+    return json({ ok: true, llaves: await llavesOk(K.vapid_public, K.vapid_private), subs });
+  }
   let q = admin.from("push_subs").select("*");
   if (only) q = q.eq("user_id", only);
   const { data: subs } = await q;
   const byUser: Record<string, Any[]> = {};
   for (const s of subs || []) (byUser[s.user_id] ||= []).push(s);
   let enviados = 0;
-  for (const [uid, ss] of Object.entries(byUser)) {
+  const resultados: Any[] = [];
+  for (const [uid, todas] of Object.entries(byUser)) {
+    const ss = vigentes(todas);
     const L = local(ss[0].tz || "America/El_Salvador");
     const d = await datos(uid);
     const forzar = only && body.accion === "prueba" ? (body.tipo || "pm") : "";
     for (const m of mensajes(uid, d, L, forzar)) {
+      let prev: Any = null;
       if (!forzar) {
-        const { error } = await admin.from("push_log").insert({ user_id: uid, kind: m.kind, day: L.day });
-        if (error) continue; // ya se mandó hoy
+        const { data: p } = await admin.from("push_log").select("estado,intentos").eq("user_id", uid).eq("kind", m.kind).eq("day", L.day).maybeSingle();
+        prev = p;
+        // ya se entregó, otro envío lo tiene en curso (sin respuesta aún) o ya se intentó 3 veces: no se repite
+        if (prev && (prev.estado == null || okPush(prev.estado) || prev.intentos >= 3)) continue;
+        if (!prev) { const { error } = await admin.from("push_log").insert({ user_id: uid, kind: m.kind, day: L.day }); if (error) continue; }
       }
+      let estado = 0, motivo = "";
       for (const s of ss) {
-        try {
-          const st = await sendPush(s, { title: m.title, body: m.body, url: m.url, tag: m.kind }, K.vapid_public, K.vapid_private);
-          if (st === 404 || st === 410) await admin.from("push_subs").delete().eq("endpoint", s.endpoint);
-          else if (st < 300) enviados++;
-        } catch (_e) { /* sigue */ }
+        // etiqueta única por día: un aviso nuevo no reemplaza en silencio al de la semana pasada
+        const r = await sendPush(s, { title: m.title, body: m.body, url: m.url, tag: forzar ? "prueba-" + Date.now() : m.kind + "-" + L.day }, K.vapid_public, K.vapid_private);
+        if (r.estado === 404 || r.estado === 410) await admin.from("push_subs").delete().eq("endpoint", s.endpoint);
+        else if (okPush(r.estado)) enviados++;
+        if (!okPush(estado)) { estado = r.estado; motivo = r.motivo; }
+        if (forzar) resultados.push({ servicio: servicio(s.endpoint), estado: r.estado, motivo: r.motivo });
       }
+      if (!forzar) await admin.from("push_log").update({ estado, motivo: motivo || null, intentos: ((prev && prev.intentos) || 0) + 1, sent_at: new Date().toISOString() }).eq("user_id", uid).eq("kind", m.kind).eq("day", L.day);
     }
   }
-  return json({ ok: true, usuarios: Object.keys(byUser).length, enviados });
+  return json({ ok: true, usuarios: Object.keys(byUser).length, enviados, ...(only ? { resultados } : {}) });
 });
