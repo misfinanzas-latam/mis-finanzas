@@ -1116,7 +1116,7 @@ html,body{overscroll-behavior-y:none}
 .bpr .it>.bub{grid-row:1/3}.bpr .it>.tx{grid-column:2;grid-row:1/3}.bpr .it>.am{grid-column:3;grid-row:1;justify-self:end;max-width:none}
 .bpr .it>.pay{grid-column:3;grid-row:2;justify-self:end;min-height:32px;padding:0 12px;font-size:13px}
 .pay.bpfx{background:var(--pl)!important;color:var(--ink)!important;box-shadow:none!important}.pay.bpfx .i{width:15px;height:15px}
-.bpg:not(.all) .bpo{display:none}.bpm{font-size:14px;min-height:40px;padding:0}
+.bpg:not(.all) .bpo{display:none}.recno{display:block;margin:12px auto 0;font-size:14px;min-height:40px}.bpm{font-size:14px;min-height:40px;padding:0}
 .bpy>summary{list-style:none;cursor:pointer}.bpy>summary::-webkit-details-marker{display:none}.bpy>summary .hojam::after{content:"";width:7px;height:7px;margin-left:4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}.bpy[open]>summary .hojam::after{transform:rotate(225deg) translate(-2px,0)}
 .bpn{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#7c5cff 10%,transparent);color:var(--ink)}.bpn .i{width:18px;height:18px;flex:none;margin-top:1px;color:#7c5cff}
 .pdet{margin:8px 0 0;font-size:13px}.pdet summary{cursor:pointer;color:var(--mut)}.pdet pre{white-space:pre-wrap;font-size:12px;background:var(--pl);border-radius:10px;padding:8px}
@@ -2069,6 +2069,26 @@ function recPanel(){const r=REC(),b=bolsa(),ios=isIOS()&&!isStandalone(),pa=push
   <label><input type="checkbox" id="rMes"${r.mes?" checked":""}><span>Último día: cierre del mes</span></label>
   <label><input type="checkbox" id="rMon"${r.montos?" checked":""}><span>Mostrar montos en las notificaciones</span></label></div>
   <div class="g2"><button class="btn full" data-act="rec-test"${pa==="ok"?"":" disabled"}>Probar</button><button class="btn solid full" data-act="rec-save">${ic("check")}Guardar</button></div>`)}
+// ---------- pagos que se repiten solos
+// Mismo proveedor (tu descripción o el nombre que manda el banco), mismo monto y mismo día del mes, un mes después.
+// Al 2.º pago igual pregunta en Inicio si pasa a tus Fijos (formulario lleno: eliges cuántas veces más y aceptas).
+// «No es un pago fijo» se recuerda por proveedor (cfg.recNo).
+const REC_N=2,recKey=x=>nrmL(x.com||x.lugar);
+function recSugs(){return mm("recS",()=>{const td=todayStr(),no=new Set(S.cfg.recNo||[]),desde=addM(td,-(REC_N+1)),out=[],usa=new Set();
+  const L=S.items.filter(x=>x.tipo==="gasto"&&!x.fijo&&!x.venc&&x.fecha&&x.fecha>=desde&&x.fecha<=td&&num(x.monto)>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const nm=x=>[x.lugar,x.com].filter(Boolean),igual=(a,b)=>Math.abs(num(a.monto)-num(b.monto))<=Math.max(.05,num(b.monto)*.02),mismo=(a,b)=>igual(a,b)&&nm(a).some(p=>nm(b).some(q=>mismoLugar(p,q)));
+  for(let j=L.length-1;j>=0;j--){const b=L[j];if(usa.has(b.id)||diasEntre(b.fecha,td)>35)continue;const ch=[b];let c=b;
+    for(let i=j-1;i>=0&&ch.length<REC_N;i--){const a=L[i],d=diasEntre(a.fecha,c.fecha);if(d>35)break;if(d<26||usa.has(a.id)||diasEntre(addM(a.fecha,1),c.fecha)>3||!mismo(a,c))continue;ch.unshift(a);c=a}
+    const k=recKey(b);if(ch.length<REC_N||!k||no.has(k)||out.some(s=>s.k===k))continue;
+    if(S.fijos.some(f=>f.activo!==false&&igual(f,b)&&nm(b).some(n=>mismoLugar(f.nombre,n))))continue;
+    ch.forEach(x=>usa.add(x.id));out.push({k,ch,x:b})}
+  return out})}
+function recBanner(){const s=recSugs()[0];if(!s)return "";const x=s.x;
+  return `<button class="negb recb" data-act="rec-fx" data-id="${esc(s.k)}"><span class="clipi" style="background:linear-gradient(135deg,#a78bfa,#7c3aed)">${ic("cal")}</span><span><b>¿«${esc(x.lugar||x.com)}» es un pago fijo?</b><em>${fmt(x.monto)} · ${s.ch.map(y=>dShort(y.fecha)).join(" y ")} · Pásalo a tus Fijos</em></span><i>›</i></button>`}
+// al aceptar: los pagos que ya hiciste quedan como pagados de ese fijo
+function recLiga(f){const h=$("rcIds");if(!h)return false;h.value.split(",").forEach(id=>{const x=S.items.find(y=>y.id===id);if(!x||x.fijo)return;const m=x.fecha.slice(0,7);
+  const v=[...occI(f,shift(m,-1)),...occI(f,m),...occI(f,shift(m,1))].filter(v=>!S.items.some(y=>y.fijo===f.id&&y.venc===v)).sort((a,b)=>diasEntre(a,x.fecha)-diasEntre(b,x.fecha))[0];
+  if(v&&diasEntre(v,x.fecha)<=7){x.fijo=f.id;x.venc=v;putItem(x)}});return true}
 function bolsaBanner(){const r=REC(),x=sugBolsa();if(!x||!(x.s<num(r.min)))return "";
   return `<button class="negb bolsab" data-act="bolsa-go"><span class="clipi" style="background:linear-gradient(135deg,#34d399,#059669)">${ic("wallet")}</span><span><b>${esc(x.b.nombre||"Tu efectivo")} tiene ${fmt(x.s)}</b><em>${x.src?`¿Pasar ${fmt0(x.sug)} de ${esc(x.src.nombre||x.src.banco)}?`:`Te sugerimos tener ${fmt0(x.sug)}`}${x.prom>0?` · gastas ~${fmt(x.prom)}/día`:""}</em></span><i>›</i></button>`}
 
@@ -2340,7 +2360,7 @@ function render0(){ensureCash();
   // gastos fijos
   const fm=fijosMes(month),pend=fm.filter(o=>!o.pago),pendT=pend.reduce((s,o)=>s+num(o.f.monto),0),fmT=fm.reduce((s,o)=>s+(o.pago?num(o.pago.monto):num(o.f.monto)),0),paidT=fmT-pendT,td=todayStr();
   if(!S.pend)S.pend=[];const PP=S.pend.slice().sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
-  const NG=negCtas();$("negBox").innerHTML=pushBanner()+difBanner()+bolsaBanner()+tcBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
+  const NG=negCtas();$("negBox").innerHTML=pushBanner()+difBanner()+bolsaBanner()+tcBanner()+recBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
   const pqF=(()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains("pqn")?[a.dataset.pid,a.selectionStart]:null})();
   $("pendBox").innerHTML=PP.length&&ESP?`<button class="negb espab" data-act="esp-use">${ic("bell")}<span><b>${PP.length} alerta${PP.length>1?"s":""} por revisar en Personal</b><em>Son de tus cuentas personales · toca para ir</em></span><i>›</i></button>`:PP.length?`<div class="fx pendc"><div class="fxh"><h2 class="h2i">${ic("bell")}Por revisar (${PP.length})</h2><span class="note">${[PP.some(p=>p.tipo==="gasto")?fmt(PP.reduce((t,p)=>t+(p.tipo==="gasto"?num(p.monto):0),0))+" en gastos":"",PP.some(p=>p.tipo==="ingreso")?"+"+fmt(PP.reduce((t,p)=>t+(p.tipo==="ingreso"?num(p.monto):0),0))+" en depósitos":"",PP.some(p=>p.tipo==="trf")?PP.filter(p=>p.tipo==="trf").length+" entre tus cuentas":""].filter(Boolean).join(" · ")}</span></div><p class="note" style="margin:2px 0 4px">Escribe qué fue cada uno para que cuente.</p><ul class="list">${PP.map(pendRow).join("")}</ul></div>`:"";
   if(pqF){const e=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(pqF[0])+'"]');if(e){e.focus();try{e.setSelectionRange(pqF[1],pqF[1])}catch(x){}}}
@@ -3634,7 +3654,7 @@ const ACT={
   "fijo-edit":id=>fijoForm(S.fijos.find(f=>f.id===id)),
   "fijo-save":id=>{const n=v("xNombre"),m=num(v("xMonto"));if(!n){toast("Escribe el nombre del gasto");return}if(!(m>0)){toast("Escribe el monto");return}
     const f={id:id||nid("x"),nombre:n,monto:Math.round(m*100)/100,...fq("xFreq"),inicio:v("xIni")||todayStr(),fin:v("xFin")||"",cat:v("xCat"),cuenta:v("xCta"),activo:$("xAct").checked,nota:v("xNota")};if($("xSus").checked)f.sus=true;if($("xAvi").checked)f.aviso=true;if(f.fin&&f.fin<f.inicio){toast("“Hasta” no puede ser antes de “Desde”");return}
-    const i=S.fijos.findIndex(x=>x.id===f.id);if(i>=0)S.fijos[i]=f;else S.fijos.push(f);const px=bpLiga(f);closePanel();saveMeta("fijos");if(px)return bpListo(px,f);toast("Gasto fijo guardado")},
+    const i=S.fijos.findIndex(x=>x.id===f.id);if(i>=0)S.fijos[i]=f;else S.fijos.push(f);const px=bpLiga(f),rc=recLiga(f);closePanel();saveMeta("fijos");if(px)return bpListo(px,f);toast(rc?"Listo: «"+f.nombre+"» ya está en tus Fijos":"Gasto fijo guardado")},
   "fijo-del":(id,b)=>{if(!confirmBtn(b,"Toca otra vez: los pagos hechos se conservan"))return;S.fijos=S.fijos.filter(f=>f.id!==id);if(S===R)R.fijos=S.fijos;closePanel();saveMeta("fijos")},
   "fijo-pay":k=>{const [id,venc]=k.split("|"),f=S.fijos.find(x=>x.id===id);if(!f)return;
     openSheet({tipo:"gasto",cuenta:f.cuenta||"",monto:f.monto,lugar:f.nombre,cat:f.cat,fecha:todayStr()<venc&&venc.slice(0,7)===todayStr().slice(0,7)?todayStr():(venc<todayStr()?todayStr():venc),nota:""});
@@ -3662,6 +3682,13 @@ const ACT={
     if(ing)srcForm({nombre:nm,monto:num(l.m),freq:"mensual",inicio:ini,tipo:pv&&pv.cat||(esSueldo(nm)?"Salario":"Otros ingresos"),cuenta:pv?pv.cuenta:undefined});
     else fijoForm({nombre:nm,monto:num(l.m),freq:"mensual",inicio:ini,cat:pv&&pv.cat||catFor(nm)||"Otros",cuenta:pv?pv.cuenta:"",activo:true,aviso:true});
     $("panelBody").insertAdjacentHTML("afterbegin",`<p class="note bpn">${ic("cal")}<span>Así aparece en «Hoy» cuando toque ${ing?"recibirlo":"pagarlo y te avisa un día antes"}. La línea del presupuesto queda ligada a este ${ing?"ingreso":"gasto"} fijo.</span><input type="hidden" id="bpLn" value="${esc(m+"|"+i+"|"+(b&&b.closest&&b.closest("#panel")?1:0))}"></p>`)},
+  // un pago que se repite: el gasto fijo ya lleno; eliges cuántas veces más y aceptas
+  "rec-fx":k=>{const s=recSugs().find(s=>s.k===k);if(!s)return;const x=s.x,n=s.ch.length;
+    fijoForm({nombre:x.lugar||x.com,monto:num(x.monto),freq:"mensual",inicio:s.ch[0].fecha,cat:x.cat,cuenta:x.cuenta||"",activo:true,aviso:true});const pb=$("panelBody");
+    pb.insertAdjacentHTML("afterbegin",`<p class="note bpn">${ic("cal")}<span>Lo pagaste ${n} veces: ${s.ch.map(y=>dShort(y.fecha)).join(" y ")}, ${fmt(x.monto)}. Elige cuántas veces más y acepta: aparece en «Hoy» cuando toque y te avisa un día antes.</span><input type="hidden" id="rcIds" value="${esc(s.ch.map(y=>y.id).join(","))}"></p>`);
+    const du=pb.querySelector(".durs");if(du)du.innerHTML=`<span>¿Cuántas veces más?</span>`+[3,6,12,24].map(c=>`<button type="button" data-act="dur" data-n="${c}" data-id="xIni|xFin|${c+n}">${c}</button>`).join("")+`<button type="button" data-act="dur" data-n="0" data-id="xIni|xFin|0">Sin fin</button>`;
+    const sv=pb.querySelector('[data-act="fijo-save"]');if(sv){sv.textContent="Aceptar";sv.closest(".g2").insertAdjacentHTML("afterend",`<button type="button" class="lnk recno" data-act="rec-no" data-id="${esc(k)}">No es un pago fijo</button>`)}},
+  "rec-no":k=>{const c=S.cfg;c.recNo=[...new Set([...(c.recNo||[]),k])].slice(-60);saveMeta("cfg");closePanel();toast("Listo, no te lo vuelvo a preguntar")},
   "bp-more":(_,b)=>{const g=b.closest(".bpg");if(g)g.classList.add("all");b.remove()},
   "presu-apl":id=>{const [m,i]=id.split("|"),P=(S.cfg.presup||{})[m],l=P&&P.lines[+i];if(!l)return;openSheet({tipo:l.t==="i"?"ingreso":"gasto",monto:num(l.m),lugar:l.n,fecha:todayStr()});pendLn={m,i:+i}},
   "hoja-more":(id,b)=>{const t=b.closest("table");if(t){t.classList.add("all");b.closest("tr").remove()}},
