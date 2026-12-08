@@ -652,6 +652,14 @@ section{padding-left:0}
 .top{background:linear-gradient(to bottom,var(--tint) 0%,var(--tint) 62%,color-mix(in srgb,var(--tint) 0%,transparent) 100%)!important;padding-bottom:18px!important}
 :root[data-theme=dark] .top{background:linear-gradient(to bottom,#121211 0%,#121211 62%,rgb(18 18 17/0) 100%)!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:linear-gradient(to bottom,#121211 0%,#121211 62%,rgb(18 18 17/0) 100%)!important}}
+/* al bajar, la barra es sólida y con línea fina: no deja ver lo que pasa por detrás; arriba, en la zona de la hora del iPhone, tampoco */
+.top{transition:none!important}
+.top.sc{background:var(--tint)!important;box-shadow:0 1px 0 var(--line)!important;pointer-events:auto!important}
+:root[data-theme=dark] .top.sc{background:#121211!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top.sc{background:#121211!important}}
+.top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(120px + env(safe-area-inset-top));background:var(--tint)}
+:root[data-theme=dark] .top::before{background:#121211}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top::before{background:#121211}}
 .top h1,.mnav,.eyeb{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .eyeb[aria-pressed=true]{background:linear-gradient(135deg,var(--g1),var(--g2))!important;color:var(--gk)!important}
 /* encabezado más abajo, fuera del difuminado del iPhone */
