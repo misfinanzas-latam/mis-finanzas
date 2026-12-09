@@ -1182,6 +1182,17 @@ tr[data-act]:active td{opacity:.55}.it[role=button]:active{opacity:.7}
 html.qap #sheet,html.qap #panel{visibility:hidden!important}
 @media(max-width:380px){.pq .pay{font-size:0!important;width:44px;padding:0!important;justify-content:center;border-radius:50%;gap:0}.pq .pay .i{width:20px;height:20px}}
 .xhl{outline:2px solid var(--g2);outline-offset:3px;border-radius:12px;transition:outline-color .4s}
+/* ---- color de cada cuenta ---- */
+.ccolw{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px 12px;margin:0 0 10px;font-size:12px;font-weight:600;color:var(--mut)}
+.ccol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;justify-items:center;margin-top:8px}
+.ccol button{width:40px;height:40px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--b1),var(--b2));box-shadow:inset 0 0 0 1px rgb(0 0 0/.08);-webkit-tap-highlight-color:transparent}
+.ccol button.cauto{background:var(--pl);color:var(--ink);font:700 11px "Hanken Grotesk",sans-serif;box-shadow:inset 0 0 0 1.5px var(--line)}
+.ccol button[aria-checked=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.ccol button .i{width:18px;height:18px;stroke-width:3}
+.ccol button:active{transform:scale(.92)}
+.lgc{display:grid;place-items:center;width:18px;height:18px;border-radius:6px;flex:none;color:#fff;background:linear-gradient(135deg,var(--b1),var(--b2));box-shadow:0 0 0 1.5px rgb(255 255 255/.75)}
+.lgan .lgc .i{width:11px!important;height:11px!important;opacity:1!important}
+.avh .bkic.cc{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff}
 </style></head><body>
 <div class="app">
   <div class="top"><h1 id="hello">Mis finanzas</h1>
@@ -1510,6 +1521,13 @@ function setStatus(t){$("status").textContent=t}
 const inMonth=m=>mm("inM"+m,()=>{if(MEMO){const B=mm("byM",()=>{const o={};S.items.forEach(x=>{if(x.fecha)(o[x.fecha.slice(0,7)]||(o[x.fecha.slice(0,7)]=[])).push(x)});return o});return B[m]?B[m].slice():[]}return S.items.filter(x=>x.fecha&&x.fecha.slice(0,7)===m)});
 let pRange=null;
 const BKG=[["#6366f1","#312e81"],["#0ea5e9","#1e3a8a"],["#f43f5e","#7f1d1d"],["#f59e0b","#9a3412"],["#14b8a6","#134e4a"],["#a855f7","#581c87"],["#64748b","#0f172a"],["#ec4899","#831843"]];
+// color de cada cuenta: se elige al editarla; si no, sale solo (efectivo verde; bancos según el nombre del banco)
+const CCOL={rojo:["Rojo",BKG[2]],naranja:["Naranja",BKG[3]],rosa:["Rosado",BKG[7]],morado:["Morado",BKG[5]],indigo:["Índigo",BKG[0]],azul:["Azul",BKG[1]],turquesa:["Turquesa",BKG[4]],verde:["Verde",["#34d399","#047857"]],grafito:["Gris oscuro",BKG[6]]};
+const ccolK=c=>c&&typeof c.col==="string"&&Object.hasOwn(CCOL,c.col)?c.col:"";
+const ctaG=c=>ccolK(c)?CCOL[c.col][1]:isCash(c)?["#34d399","#047857"]:BKG[[...(c.banco||"").toLowerCase()].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7)%BKG.length];
+const ccolBtns=k=>`<button type="button" class="cauto" role="radio" data-act="acc-col" data-id="" aria-checked="${!k}" aria-label="Automático">Auto</button>`+Object.entries(CCOL).map(([id,[n,g]])=>`<button type="button" role="radio" data-act="acc-col" data-id="${id}" aria-checked="${k===id}" aria-label="${n}" style="--b1:${g[0]};--b2:${g[1]}">${k===id?ic("check"):""}</button>`).join("");
+// ícono de la cuenta en Inicio: con color elegido va dentro de un cuadrito de ese color; sin color, igual que antes
+const ccolIc=c=>{const i=ic(isCash(c)?"wallet":isTC(c)?"card":"bank");if(!ccolK(c))return i;const g=ctaG(c);return `<i class="lgc" style="--b1:${g[0]};--b2:${g[1]}">${i}</i>`};
 const MES3=m=>MES[+m.slice(5)-1].slice(0,3);
 const RG=()=>pRange||{a:month,b:month};
 const nMes=r=>mdiff(r.a+"-01",r.b+"-01")+1;
@@ -2377,7 +2395,7 @@ function render0(){ensureCash();
   renderProy();
   // cuentas
   $("ahTot").textContent=fmt(S.cuentas.reduce((t,c)=>t+ctaSaldo(c),0));
-  $("accList").innerHTML=S.cuentas.length?S.cuentas.map(c=>{const sa=ctaSaldo(c),dif=Math.abs(sa-num(c.saldo))>.004,G=isCash(c)?["#34d399","#047857"]:BKG[[...(c.banco||"").toLowerCase()].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7)%BKG.length];return `<li data-k="${esc(c.id)}"><button class="bk" data-act="acc-edit" data-id="${esc(c.id)}" style="--b1:${G[0]};--b2:${G[1]}"><span class="bk1"><span class="bkic">${ic(isCash(c)?"wallet":isTC(c)?"card":"bank")}</span><b>${esc(c.sys?c.nombre:c.banco)}</b><em>${c.sys?"Principal":c.num?"•••• "+esc(c.num):esc(c.tipo||"")}</em></span><span class="bk2"><span>${esc(c.sys?"Lo que andas contigo":c.nombre||c.tipo)}</span><strong>${fmt(sa)}</strong></span><span class="bk3"><i class="${c.incluir!==false?"on":""}">${c.incluir!==false?(isTC(c)?"Resta del disponible":"Suma al disponible"):"No suma"}</i>${(c.tarjetas||[]).length?`<i>${ic("card")} ${c.tarjetas.map(t=>"··"+esc(t.d)).join(" ")}</i>`:isCash(c)||isTC(c)?"":`<i>${ic("card")} + Ligar tarjeta</i>`}${isTC(c)?tcChips(c):sa<-.004?`<i class="jneg" data-act="just" data-id="${esc(c.id)}">Justificar −${fmt(-sa)}</i>`:""}${dif?`<small>base ${fmt(num(c.saldo))} al ${c.fecha?dShort(c.fecha):"inicio"}</small>`:""}</span></button></li>`}).join(""):`<li class="empty">Agrega tus cuentas de ahorro, depósitos o efectivo guardado.</li>`;
+  $("accList").innerHTML=S.cuentas.length?S.cuentas.map(c=>{const sa=ctaSaldo(c),dif=Math.abs(sa-num(c.saldo))>.004,G=ctaG(c);return `<li data-k="${esc(c.id)}"><button class="bk" data-act="acc-edit" data-id="${esc(c.id)}" style="--b1:${G[0]};--b2:${G[1]}"><span class="bk1"><span class="bkic">${ic(isCash(c)?"wallet":isTC(c)?"card":"bank")}</span><b>${esc(c.sys?c.nombre:c.banco)}</b><em>${c.sys?"Principal":c.num?"•••• "+esc(c.num):esc(c.tipo||"")}</em></span><span class="bk2"><span>${esc(c.sys?"Lo que andas contigo":c.nombre||c.tipo)}</span><strong>${fmt(sa)}</strong></span><span class="bk3"><i class="${c.incluir!==false?"on":""}">${c.incluir!==false?(isTC(c)?"Resta del disponible":"Suma al disponible"):"No suma"}</i>${(c.tarjetas||[]).length?`<i>${ic("card")} ${c.tarjetas.map(t=>"··"+esc(t.d)).join(" ")}</i>`:isCash(c)||isTC(c)?"":`<i>${ic("card")} + Ligar tarjeta</i>`}${isTC(c)?tcChips(c):sa<-.004?`<i class="jneg" data-act="just" data-id="${esc(c.id)}">Justificar −${fmt(-sa)}</i>`:""}${dif?`<small>base ${fmt(num(c.saldo))} al ${c.fecha?dShort(c.fecha):"inicio"}</small>`:""}</span></button></li>`}).join(""):`<li class="empty">Agrega tus cuentas de ahorro, depósitos o efectivo guardado.</li>`;
   renderMetas();renderDeudas();renderSubs();
   const yr=month.slice(0,4);
   if(S.cfg.tema&&S.cfg.tema!==curTheme)applyTheme(S.cfg.tema);
@@ -2391,7 +2409,7 @@ function render0(){ensureCash();
   const im=ingMes(month);
   $("lgFree").hidden=!fm.length&&!im.length;
   $("lgAcc").innerHTML=S.cuentas.length?S.cuentas.map(c=>{const sa=ctaSaldo(c),neg=!isTC(c)&&sa<-.004,L=S.items.filter(x=>x.cuenta===c.id).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.ts||0)-(a.ts||0))[0];
-    return `<button class="lga${neg?" neg":""}${c.incluir===false?" off":""}" data-k="${esc(c.id)}" data-act="${esc(neg?"just":"acc-edit")}" data-id="${esc(c.id)}"><span class="lgan">${ic(isCash(c)?"wallet":isTC(c)?"card":"bank")}<b>${esc(c.nombre||c.banco)}</b></span><strong${Math.abs(sa)>=10000?' class="sm"':""}>${fmt(sa)}</strong></button>`}).join(""):"";
+    return `<button class="lga${neg?" neg":""}${c.incluir===false?" off":""}" data-k="${esc(c.id)}" data-act="${esc(neg?"just":"acc-edit")}" data-id="${esc(c.id)}"><span class="lgan">${ccolIc(c)}<b>${esc(c.nombre||c.banco)}</b></span><strong${Math.abs(sa)>=10000?' class="sm"':""}>${fmt(sa)}</strong></button>`}).join(""):"";
   $("lgFree").innerHTML=`<div data-act="go-fx" data-id="fi|${esc(month)}" role="button" tabindex="0">Por recibir<b>${fmt(H.tI-H.rI)}</b></div><div data-act="go-fx" data-id="fg|${esc(month)}" role="button" tabindex="0">Fijos por pagar<b>${fmt(H.tF-H.pF)}</b></div><div data-act="m-tab" data-id="proyeccion" role="button" tabindex="0">Fin de mes<b class="${H.proy<0?"neg":""}">${fmt(H.proy)}</b></div>`;
   renderFijos();
   {const ng=negCtas().length;
@@ -3165,7 +3183,8 @@ function accView(id){const c=S.cuentas.find(x=>x.id===id);if(!c)return;const sa=
   const L=S.items.filter(x=>x.cuenta===c.id&&(c.ts?(x.ts||0)>c.ts:x.fecha>=(c.fecha||""))).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")||(a.ts||0)-(b.ts||0));
   let run=num(c.saldo);const rows=L.map(x=>{const d=sgn(x)*num(x.monto);run+=d;const aj=x.tipo==="ajuste",ing=x.tipo==="ingreso";
     return `<li><button class="it" data-act="${esc(aj?"aj-item":"edit-item")}" data-id="${esc(x.id)}">${aj?bubI("swap","#64748b"):bub(x.cat)}<span class="tx"><b>${esc(aj?(x.lugar||"Ajuste"):ing?srcName(x):(x.lugar||"Sin nombre"))}</b><span>${dShort(x.fecha)} · ${esc(aj?"Ajuste":x.cat||"")}${x.nota?" · "+esc(x.nota):""}</span></span><span class="am ${d>=0?"pos":""}">${d>=0?"+":"−"}${fmt(Math.abs(d))}<small>Saldo ${fmt(run)}</small></span></button></li>`}).reverse();
-  openPanel(`<div class="avh"><span class="bkic">${ic(isCash(c)?"wallet":isTC(c)?"card":"bank")}</span><div><b>${esc(c.nombre||c.banco)}</b><small>${esc(c.banco)}${c.num?" · •••• "+esc(c.num):""}</small></div></div>
+  const G=ctaG(c),cc=ccolK(c)?` cc" style="--b1:${G[0]};--b2:${G[1]}`:"";
+  openPanel(`<div class="avh"><span class="bkic${cc}">${ic(isCash(c)?"wallet":isTC(c)?"card":"bank")}</span><div><b>${esc(c.nombre||c.banco)}</b><small>${esc(c.banco)}${c.num?" · •••• "+esc(c.num):""}</small></div></div>
   ${isTC(c)?tcView(c):`<div class="avs"><span>Saldo actual</span><strong class="${sa<-.004?"neg":""}">${fmt(sa)}</strong></div>`}
   <div class="g2" style="margin:10px 0"><button class="btn sm full" data-act="trf" data-id="${esc(c.id)}">${ic("swap")}Transferir</button><button class="btn sm full" data-act="acc-form" data-id="${esc(c.id)}">${ic("edit")}Editar cuenta</button></div>
   <h4 style="margin:6px 0">Movimientos <small class="note">(${L.length})</small></h4>
@@ -3176,6 +3195,7 @@ function accForm(c){c=c||{incluir:true,tipo:"Ahorro"};accCards=clone(c.tarjetas|
   <label class="f">Banco o institución<input id="cBanco" list="dlBancos" value="${esc(c.banco)}" placeholder="Ej. Banco Agrícola"></label>
   <div class="g2"><label class="f">Tipo<select id="cTipo" data-cx="tipoC" data-v="${esc(c.tipo||"")}">${opts(listOf("tipoC"),c.tipo)}</select></label><label class="f">Últimos 4 dígitos<input id="cNum" inputmode="numeric" maxlength="4" value="${esc(c.num)}" placeholder="Ej. 4417"></label></div>
   <label class="f">Nombre de la cuenta<input id="cNombre" value="${esc(c.nombre)}" placeholder="Ej. Ahorro para emergencias"></label>
+  <div class="ccolw">Color<div class="ccol" id="cCol" role="radiogroup" aria-label="Color de la cuenta" data-v="${ccolK(c)}">${ccolBtns(ccolK(c))}</div></div>
   ${c.id?`<label class="f"><span class="tcL">Saldo actual</span><input id="cSaldo" class="amt" data-money data-neg value="${(isTC(c)?Math.abs(ctaSaldo(c)):ctaSaldo(c)).toFixed(2)}"></label><p class="note" style="margin:-4px 0 8px">Inicial ${fmt(num(c.saldo))} (${dShort(c.fecha||todayStr())}) ${ctaMovTxt(c)}. Si lo cambias se guarda un ajuste por la diferencia.</p>`:`<div class="g2"><label class="f"><span class="tcL">Saldo actual</span><input id="cSaldo" class="amt" data-money data-neg></label><label class="f">Al día<input id="cFecha" data-date value="${todayStr()}"></label></div>`}
   <div class="sec" id="cTC" hidden><h4>${ic("card")}Tarjeta de crédito</h4>
   <label class="f">Límite de crédito<input id="cLim" class="amt" data-money value="${num(c.lim)?num(c.lim).toFixed(2):""}"></label>
@@ -3654,8 +3674,11 @@ const ACT={
   "acc-new":()=>accForm(),
   "acc-edit":id=>accView(id),
   "acc-form":id=>accForm(S.cuentas.find(c=>c.id===id)),
+  "acc-col":k=>{const w=$("cCol");if(!w)return;k=Object.hasOwn(CCOL,k||"")?k:"";w.dataset.v=k;
+    w.querySelectorAll("button").forEach(x=>{const on=(x.dataset.id||"")===k;x.setAttribute("aria-checked",on);if(x.dataset.id)x.innerHTML=on?ic("check"):""})},
   "acc-save":id=>{const b=v("cBanco");if(!b){toast("Escribe el banco o institución");return}if(!isCash({banco:b,tipo:v("cTipo")})&&v("cNum").replace(/\D/g,"").length!==4){toast("Escribe los últimos 4 dígitos");$("cNum").focus();return}
     const tc=isTC({tipo:v("cTipo")}),c={id:id||nid("c"),banco:b,tipo:v("cTipo"),num:v("cNum").replace(/\D/g,"").slice(-4),nombre:v("cNombre"),saldo:Math.round((tc?-Math.abs(num(v("cSaldo"))):num(v("cSaldo")))*100)/100,fecha:v("cFecha")||todayStr(),incluir:$("cInc").checked,tarjetas:clone(accCards)};
+    {const k=$("cCol")?$("cCol").dataset.v||"":"";if(Object.hasOwn(CCOL,k))c.col=k}
     if(tc){const l=num(v("cLim"));if(l>0)c.lim=Math.round(l*100)/100;if(+v("cCorte"))c.corte=+v("cCorte");if(+v("cPago"))c.pago=+v("cPago");if(!$("cAviso").checked)c.aviso=false}
     {const d=v("cTnum").replace(/\D/g,"");if(d.length===4&&!c.tarjetas.some(t=>t.d===d))c.tarjetas.push({d,tipo:v("cTtipo")})}
     const i=S.cuentas.findIndex(x=>x.id===c.id),pv=i>=0?S.cuentas[i]:null;let dif=0;
