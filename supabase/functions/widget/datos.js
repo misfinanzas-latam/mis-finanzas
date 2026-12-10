@@ -1,5 +1,5 @@
 // Arma la respuesta del widget de saldos a partir de la foto que guardó la app.
-// Solo devuelve lo necesario y limpia tipos y largos, por si la foto viniera dañada.
+// Solo devuelve lo necesario y limpia tipos, largos y colores, por si la foto viniera dañada.
 const limpia = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 // Igual que la app: los avisos sin dinero (códigos, claves) no cuentan como alertas por revisar.
@@ -9,6 +9,8 @@ const sinDinero = (t) => {
     (/(codigo|clave|token|contrasena|otp|verificacion|pin)\b/.test(l) && !/(\$|usd|monto)\s*\d/.test(l));
 };
 export const claveOk = (k) => typeof k === "string" && /^[a-f0-9]{48}$/.test(k);
+const color = (x) => (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) ? x.toLowerCase() : null);
+const par = (x) => (Array.isArray(x) && x.length === 2 && color(x[0]) && color(x[1]) ? [color(x[0]), color(x[1])] : null);
 // Alertas que llegaron después de la última vez que se abrió la app (Siri y las pruebas de conexión no cuentan).
 export const nuevas = (filas) => (Array.isArray(filas) ? filas : []).filter((r) => r && r.source !== "siri" && !/^MF-CONEXION/.test(String(r.text || "")) && !sinDinero(r.text)).length;
 export function respuesta(d, act, extra) {
@@ -22,8 +24,16 @@ export function respuesta(d, act, extra) {
       f: limpia(c.f, 24),
       s: Number.isFinite(s) ? Math.round(s * 100) / 100 : 0,
       t: ["ban", "tc", "efe"].includes(c.t) ? c.t : "ban",
+      c: par(c.c),
     };
   });
+  // «Mi dinero», colores de la app (fondo y texto) y la versión más nueva del código del widget
+  const tot = Number(d.tot), tm = d.tema && typeof d.tema === "object" ? d.tema : {};
+  const tema = color(tm.a) && color(tm.b) && color(tm.k) ? { a: color(tm.a), b: color(tm.b), k: color(tm.k) } : null;
   const a = Number.isInteger(d.rev) && d.rev > 0 ? d.rev : 0, b = Number.isInteger(extra) && extra > 0 ? extra : 0;
-  return { ok: true, v: 1, act: typeof act === "string" && !isNaN(Date.parse(act)) ? act : null, rev: Math.min(999, a + b), cuentas };
+  return {
+    ok: true, v: 1, act: typeof act === "string" && !isNaN(Date.parse(act)) ? act : null, rev: Math.min(999, a + b), cuentas,
+    tot: Number.isFinite(tot) ? Math.round(tot * 100) / 100 : null, ft: limpia(d.ft, 24) || null, tema,
+    sv: Number.isInteger(d.sv) && d.sv > 0 && d.sv < 100 ? d.sv : 1,
+  };
 }

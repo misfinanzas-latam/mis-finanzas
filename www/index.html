@@ -1903,7 +1903,7 @@ function ajPanel(){PNAV=0;
   ${G("Alertas",[row("notif","bell","#ef4444","Notificaciones y alertas",(S.cfg.rec||{}).push?"Activas":""),row("siri","mic","#6366f1","Anotar con Siri",(S.cfg.alertOk||{}).siri?"Activo":"")])}
   ${G("Seguridad",[row("set-pin","lock","#10b981","PIN de acceso",on(S.cfg.pinHash)),S.cfg.pinHash&&!isDemo()&&bioOK()?row("aj-bio","lock","#14b8a6","Face ID o huella",on(bioId())):"",S.cfg.pinHash&&!isDemo()?row("aj-gr","clock","#0ea5e9","Pedir otra vez",grTx(graceMs())):"",
     userMail&&sb&&!isDemo()?row("mfa","shield","#3b82f6","Verificación en dos pasos",mfaOn?"Activada":""):"",userMail?row("sign-out-all","devices","#64748b","Cerrar sesión en todos los equipos"):""])}
-  ${G("Más",[sb&&uid&&!isDemo()&&!androidDev()?row("widget","wallet","#16a34a","Widget de saldos",R.cfg.widKey?"Activo":""):"",row("aj-zedit","swap","#f59e0b","Ordenar secciones"),isDemo()?"":row("aj-demo","dots","#8b5cf6","Ver con datos de ejemplo"),
+  ${G("Más",[sb&&uid&&!isDemo()&&!androidDev()?row("widget","wallet","#16a34a","Widget de saldos",R.cfg.widKey?(R.cfg.widV===WIDV?"Activo":"Diseño nuevo"):""):"",row("aj-zedit","swap","#f59e0b","Ordenar secciones"),isDemo()?"":row("aj-demo","dots","#8b5cf6","Ver con datos de ejemplo"),
     `<a class="ajr" href="privacy.html" target="_blank" rel="noopener"><span class="aji" style="background:#64748b">${ic("info")}</span><span class="ajt">Política de privacidad</span><i class="ajc" aria-hidden="true">›</i></a>`,
     esAdmin&&!isDemo()?row("admin","chart","#0f766e","Panel de la app"):""])}
   ${G("",[userMail?row("sign-out","up","#64748b","Cerrar sesión"):"",ESP?"":row("wipe","alert","#ef4444","Borrar todos mis datos","","neg"),userMail?row("del-account","alert","#ef4444","Eliminar mi cuenta","","neg"):""])}
@@ -4324,33 +4324,35 @@ async function newAlertKey(silent){
 }
 // ---------- Widget de saldos en el iPhone (con la app gratis Scriptable): enlace privado de solo lectura.
 // La clave va en tu configuración (como la de las alertas); en la nube solo queda su hash y una foto con nombre, 4 dígitos, saldo y tipo de cada cuenta.
-const WIDJS=`// Mis Finanzas · widget de saldos (Scriptable)
-// Muestra el saldo de cada cuenta y las alertas por revisar.
+const WIDJS=`// Mis Finanzas · widget de saldos (Scriptable) · versión __VER__
+// Muestra tu dinero, el saldo de cada cuenta y las alertas por revisar, con los colores de tu app.
 // No compartas este código: lleva tu clave para ver tus saldos.
 // Si anulas el enlace en la app, copia el código otra vez.
 const CLAVE = "__CLAVE__";
 const URL_W = "__URL__";
+const VERSION = __VER__;
+const CADA_MIN = 5; // le pide a iOS actualizarlo cada 5 minutos (iOS decide el momento exacto)
 
 const fm = FileManager.local();
 const CACHE = fm.joinPath(fm.documentsDirectory(), "mis-finanzas-widget.json");
-const dyn = (a, b) => Color.dynamic(new Color(a), new Color(b));
-const COL = {
-  fondo: dyn("#ffffff", "#1c1c1e"),
-  texto: dyn("#151515", "#f2f2f2"),
-  suave: dyn("#6e6e73", "#a1a1a6"),
-  rojo: dyn("#c62828", "#ff8a80"),
-  ambar: dyn("#a15c00", "#ffc266"),
-  marca: dyn("#b45309", "#fbbf24")
-};
-const fuente = (n, s) => (typeof Font[n] === "function" ? Font[n](s) : Font.systemFont(s));
 const fam = config.widgetFamily || "medium";
 const bloqueo = fam.indexOf("accessory") === 0;
+const fuente = (n, s) => (typeof Font[n] === "function" ? Font[n](s) : Font.systemFont(s));
+const hex = (h, d) => (/^#[0-9a-f]{6}$/i.test(String(h || "")) ? String(h) : d);
+const degradado = (a, b) => {
+  const g = new LinearGradient();
+  g.colors = [new Color(a), new Color(b)];
+  g.locations = [0, 1];
+  g.startPoint = new Point(0, 0);
+  g.endPoint = new Point(1, 1);
+  return g;
+};
 
 async function leer() {
   try {
     const r = new Request(URL_W);
     r.headers = { "x-widget-key": CLAVE };
-    r.timeoutInterval = 15;
+    r.timeoutInterval = 12;
     const j = await r.loadJSON();
     const st = (r.response && r.response.statusCode) || 0;
     if (st === 401 || st === 403) {
@@ -4372,106 +4374,276 @@ async function leer() {
   }
 }
 
-function cuando(iso) {
+function hora(d) {
+  try { return d.toLocaleTimeString("es-SV", { hour: "numeric", minute: "2-digit" }); }
+  catch (e) { return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+}
+function cuando(iso, corto) {
   const d = new Date(iso || "");
   if (isNaN(d.getTime())) return "";
   const hoy = new Date();
-  let h;
-  try { h = d.toLocaleTimeString("es-SV", { hour: "numeric", minute: "2-digit" }); }
-  catch (e) { h = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
-  if (d.toDateString() === hoy.toDateString()) return "hoy " + h;
-  if (d.toDateString() === new Date(hoy.getTime() - 864e5).toDateString()) return "ayer " + h;
+  if (d.toDateString() === hoy.toDateString()) return (corto ? "" : "hoy ") + hora(d);
+  if (d.toDateString() === new Date(hoy.getTime() - 864e5).toDateString()) return "ayer " + hora(d);
   let f;
   try { f = d.toLocaleDateString("es-SV", { day: "numeric", month: "short" }); }
   catch (e) { f = d.getDate() + "/" + (d.getMonth() + 1); }
-  return f + " " + h;
+  return corto ? f : f + " " + hora(d);
+}
+function fmt(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  let s;
+  try { s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  catch (e) { s = Math.abs(v).toFixed(2); }
+  return (v < 0 ? "−$" : "$") + s;
 }
 
+// colores de tu app: degradado de fondo y color del texto
+function colores(j) {
+  const t = (j && j.tema) || {};
+  const a = hex(t.a, "#ffe600"), b = hex(t.b, "#ffb300"), k = hex(t.k, "#141414");
+  const oscuro = parseInt(k.slice(1, 3), 16) < 128;
+  return {
+    a: a, b: b,
+    tx: new Color(k),
+    panel: new Color("#ffffff", oscuro ? 0.4 : 0.16),
+    linea: new Color(k, oscuro ? 0.12 : 0.2),
+    pill: new Color(k),
+    pillTx: new Color(oscuro ? a : b)
+  };
+}
+function fondo(w, C) { w.backgroundGradient = degradado(C.a, C.b); }
+
+// cada cuenta con su color; dos con el mismo nombre se distinguen por los 4 dígitos
 function etiquetas(cs) {
   const veces = {};
   cs.forEach(c => { veces[c.n] = (veces[c.n] || 0) + 1; });
-  return cs.map(c => ({ f: c.f, s: c.s, et: c.n + (veces[c.n] > 1 && c.d ? " ··" + c.d : "") }));
+  return cs.map(c => ({
+    n: c.n, d: c.d || "", et: c.n + (veces[c.n] > 1 && c.d ? " ··" + c.d : ""), dup: veces[c.n] > 1,
+    f: c.f, s: Number(c.s) || 0, t: c.t,
+    c: Array.isArray(c.c) && c.c.length === 2 && hex(c.c[0]) && hex(c.c[1]) ? c.c
+      : c.t === "efe" ? ["#34d399", "#047857"] : c.t === "tc" ? ["#64748b", "#0f172a"] : ["#6366f1", "#312e81"],
+    neg: c.t !== "tc" && Number(c.s) < 0
+  }));
+}
+const mas = n => "+" + n + (n === 1 ? " cuenta más" : " cuentas más");
+const total = (j, cs) => j.ft || fmt(cs.reduce((t, c) => t + c.s, 0));
+function pie(j, corto) {
+  if (j.sv && j.sv > VERSION) return corto ? "Versión nueva" : "Hay una versión nueva del widget";
+  return j.sinRed ? "Sin conexión · " + cuando(j.act, true) : cuando(j.act, corto);
 }
 
-function txt(p, t, tam, color, peso) {
+function txt(p, t, tam, color, peso, op) {
   const x = p.addText(String(t));
   x.font = fuente(peso || "systemFont", tam);
   if (color) x.textColor = color;
+  if (op != null) x.textOpacity = op;
   x.lineLimit = 1;
   return x;
+}
+function insignia(p, c, tam) {
+  const b = p.addStack();
+  b.size = new Size(tam, tam);
+  b.cornerRadius = Math.round(tam * 0.3);
+  b.centerAlignContent();
+  b.backgroundGradient = degradado(c.c[0], c.c[1]);
+  b.borderWidth = 1.2;
+  b.borderColor = new Color("#ffffff", 0.9);
+  b.addSpacer();
+  const i = b.addImage(SFSymbol.named(c.t === "efe" ? "banknote.fill" : c.t === "tc" ? "creditcard.fill" : "building.columns.fill").image);
+  i.imageSize = new Size(Math.round(tam * 0.56), Math.round(tam * 0.56));
+  i.tintColor = new Color("#ffffff");
+  b.addSpacer();
+}
+function pastilla(p, t, C, tam, campana) {
+  const s = p.addStack();
+  s.centerAlignContent();
+  s.setPadding(3, campana ? 6 : 8, 3, 8);
+  s.cornerRadius = 10;
+  s.backgroundColor = C.pill;
+  if (campana) {
+    const i = s.addImage(SFSymbol.named("bell.fill").image);
+    i.imageSize = new Size(tam, tam);
+    i.tintColor = C.pillTx;
+    s.addSpacer(3);
+  }
+  txt(s, t, tam, C.pillTx, "boldSystemFont");
+}
+function fila(p, c, C, tam, digitos) {
+  const f = p.addStack();
+  f.centerAlignContent();
+  insignia(f, c, Math.round(tam * 1.35));
+  f.addSpacer(Math.round(tam * 0.5));
+  txt(f, digitos ? c.n : c.et, tam, C.tx, "mediumSystemFont", 0.92).minimumScaleFactor = 0.8;
+  if (digitos && c.d) {
+    f.addSpacer(5);
+    txt(f, "··" + c.d, tam - 2, C.tx, "systemFont", 0.6);
+  }
+  f.addSpacer(6);
+  f.addSpacer();
+  if (c.neg) {
+    const s = f.addStack();
+    s.setPadding(1, 5, 1, 5);
+    s.cornerRadius = 6;
+    s.backgroundColor = new Color("#ffffff", 0.94);
+    txt(s, c.f, tam, new Color("#c62828"), "boldSystemFont").minimumScaleFactor = 0.6;
+  } else {
+    txt(f, c.f, tam, C.tx, "semiboldSystemFont").minimumScaleFactor = 0.75;
+  }
+}
+function linea(p, C) {
+  const l = p.addStack();
+  l.size = new Size(0, 1);
+  l.backgroundColor = C.linea;
+  l.addSpacer();
+}
+function lista(p, cs, C, tam, max, sep, digitos, lineas) {
+  if (!cs.length) {
+    const f = p.addStack();
+    txt(f, "Aún no tienes cuentas", tam, C.tx, "mediumSystemFont", 0.8);
+    f.addSpacer();
+    return;
+  }
+  const vis = cs.length > max ? cs.slice(0, max - 1) : cs;
+  vis.forEach((c, i) => {
+    fila(p, c, C, tam, digitos);
+    if (i < vis.length - 1 || cs.length > vis.length) {
+      if (lineas) { p.addSpacer(sep); linea(p, C); p.addSpacer(sep); }
+      else p.addSpacer(sep);
+    }
+  });
+  if (cs.length > vis.length) {
+    const f = p.addStack();
+    txt(f, mas(cs.length - vis.length), tam - 1.5, C.tx, "mediumSystemFont", 0.72);
+    f.addSpacer();
+  }
+}
+
+function chico(w, j, C, cs, rev) {
+  w.setPadding(13, 13, 13, 13);
+  const top = w.addStack();
+  top.centerAlignContent();
+  txt(top, "Mi dinero", 11, C.tx, "semiboldSystemFont", 0.8);
+  top.addSpacer();
+  if (rev) pastilla(top, String(rev), C, 10, true);
+  w.addSpacer(1);
+  const r = w.addStack();
+  txt(r, total(j, cs), 21, C.tx, "boldRoundedSystemFont").minimumScaleFactor = 0.45;
+  r.addSpacer();
+  w.addSpacer(8);
+  const vis = cs.slice(0, 3), resto = cs.length - vis.length;
+  lista(w, vis, C, 11, 3, 5, false, false);
+  w.addSpacer();
+  const pi = w.addStack();
+  txt(pi, (resto ? "+" + resto + " más · " : "") + pie(j, true), 9.5, C.tx, "mediumSystemFont", 0.72).minimumScaleFactor = 0.8;
+  pi.addSpacer();
+}
+function mediano(w, j, C, cs, rev) {
+  w.setPadding(14, 14, 14, 14);
+  const h = w.addStack();
+  h.topAlignContent();
+  const izq = h.addStack();
+  izq.layoutVertically();
+  izq.topAlignContent();
+  izq.size = new Size(118, 0);
+  txt(izq, "Mi dinero", 12, C.tx, "semiboldSystemFont", 0.8);
+  izq.addSpacer(2);
+  txt(izq, total(j, cs), 24, C.tx, "boldRoundedSystemFont").minimumScaleFactor = 0.45;
+  izq.addSpacer(10);
+  if (rev) {
+    pastilla(izq, rev + " por revisar", C, 11, false);
+    izq.addSpacer(7);
+  }
+  txt(izq, pie(j, false), 10, C.tx, "mediumSystemFont", 0.72).minimumScaleFactor = 0.8;
+  h.addSpacer(10);
+  const der = h.addStack();
+  der.layoutVertically();
+  der.topAlignContent();
+  der.setPadding(10, 10, 10, 10);
+  der.cornerRadius = 14;
+  der.backgroundColor = C.panel;
+  lista(der, cs, C, 12.5, 4, 7, false, false);
+}
+function grande(w, j, C, cs, rev) {
+  w.setPadding(16, 16, 16, 16);
+  const top = w.addStack();
+  top.centerAlignContent();
+  txt(top, "Mi dinero", 13, C.tx, "semiboldSystemFont", 0.8);
+  top.addSpacer();
+  if (rev) pastilla(top, rev + " por revisar", C, 12, true);
+  w.addSpacer(2);
+  const r = w.addStack();
+  txt(r, total(j, cs), 34, C.tx, "boldRoundedSystemFont").minimumScaleFactor = 0.45;
+  r.addSpacer();
+  w.addSpacer(12);
+  const pan = w.addStack();
+  pan.layoutVertically();
+  pan.topAlignContent();
+  pan.setPadding(10, 12, 10, 12);
+  pan.cornerRadius = 16;
+  pan.backgroundColor = C.panel;
+  lista(pan, cs, C, 14, fam === "extraLarge" ? 12 : 7, cs.length <= 4 ? 11 : 7, true, true);
+  w.addSpacer();
+  const pi = w.addStack();
+  txt(pi, pie(j, false), 11, C.tx, "mediumSystemFont", 0.72);
+  pi.addSpacer();
+}
+function enBloqueo(w, j, cs, rev) {
+  if (fam === "accessoryInline") {
+    txt(w, j.error ? (j.error === "anulado" ? "Mis Finanzas: enlace anulado" : "Mis Finanzas: sin conexión")
+      : "Mi dinero " + total(j, cs) + (rev ? " · " + rev + " por revisar" : ""), 12);
+    return;
+  }
+  if (fam === "accessoryCircular") {
+    w.addAccessoryWidgetBackground = true;
+    if (j.error || rev) {
+      txt(w, j.error ? "!" : String(rev), 22, null, "boldRoundedSystemFont").centerAlignText();
+      txt(w, j.error ? "MF" : "revisar", 9, null, "mediumSystemFont").centerAlignText();
+    } else {
+      const i = w.addImage(SFSymbol.named("checkmark.circle.fill").image);
+      i.imageSize = new Size(22, 22);
+      i.centerAlignImage();
+      w.addSpacer(2);
+      txt(w, "al día", 9, null, "mediumSystemFont").centerAlignText();
+    }
+    return;
+  }
+  if (j.error) {
+    txt(w, "Mis Finanzas", 13, null, "semiboldSystemFont");
+    txt(w, j.error === "anulado" ? "Enlace anulado" : "Sin conexión", 12);
+    return;
+  }
+  txt(w, "Mi dinero", 12, null, "semiboldSystemFont", 0.85);
+  txt(w, total(j, cs), 20, null, "boldRoundedSystemFont").minimumScaleFactor = 0.5;
+  txt(w, rev ? rev + " por revisar" : pie(j, false), 11, null, "mediumSystemFont", 0.85);
+}
+function aviso(w, j, C) {
+  const chicoW = fam === "small";
+  w.setPadding(14, 14, 14, 14);
+  const r = w.addStack();
+  txt(r, "Mis Finanzas", chicoW ? 12 : 13, C.tx, "semiboldSystemFont", 0.85);
+  r.addSpacer();
+  w.addSpacer(6);
+  const t = w.addText(j.error === "anulado"
+    ? "Este enlace ya no sirve. Copia el código otra vez en Mis Finanzas › Ajustes › Widget de saldos."
+    : "Sin conexión. Se intentará otra vez en un rato.");
+  t.font = fuente("mediumSystemFont", chicoW ? 12 : 13);
+  t.textColor = C.tx;
+  t.textOpacity = 0.85;
+  w.addSpacer();
 }
 
 function crear(j) {
   const w = new ListWidget();
-  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
-  if (!bloqueo) w.backgroundColor = COL.fondo;
+  w.refreshAfterDate = new Date(Date.now() + CADA_MIN * 60 * 1000);
   const rev = j.rev || 0;
   const cs = etiquetas(j.cuentas || []);
-
-  if (fam === "accessoryInline") {
-    txt(w, j.error ? (j.error === "anulado" ? "Mis Finanzas: enlace anulado" : "Mis Finanzas: sin conexión")
-      : (rev ? rev + " por revisar · " : "") + (cs[0] ? cs[0].et + " " + cs[0].f : "Mis Finanzas"), 12);
-    return w;
-  }
-  if (fam === "accessoryCircular") {
-    w.addAccessoryWidgetBackground = true;
-    txt(w, j.error ? "!" : String(rev), 22, null, "boldSystemFont").centerAlignText();
-    txt(w, j.error ? "MF" : "revisar", 9, null, "mediumSystemFont").centerAlignText();
-    return w;
-  }
-  if (fam === "accessoryRectangular") {
-    if (j.error) {
-      txt(w, "Mis Finanzas", 13, null, "semiboldSystemFont");
-      txt(w, j.error === "anulado" ? "Enlace anulado" : "Sin conexión", 12);
-      return w;
-    }
-    txt(w, rev ? rev + " por revisar" : "Mis Finanzas", 13, null, "semiboldSystemFont");
-    if (!cs.length) txt(w, "Sin cuentas", 12);
-    cs.slice(0, 2).forEach(c => txt(w, c.et + "  " + c.f, 12));
-    return w;
-  }
-
-  const chico = fam === "small";
-  const p = chico ? 14 : 16;
-  w.setPadding(p, p, p, p);
-  const cab = w.addStack();
-  cab.centerAlignContent();
-  txt(cab, "Mis Finanzas", chico ? 12 : 13, COL.marca, "semiboldSystemFont");
-  cab.addSpacer();
-  if (!chico && rev && !j.error) txt(cab, rev + " por revisar", 12, COL.ambar, "semiboldSystemFont");
-  w.addSpacer(chico ? 6 : 8);
-
-  if (j.error) {
-    const t = w.addText(j.error === "anulado"
-      ? "Este enlace ya no sirve. Copia el código otra vez en Mis Finanzas › Ajustes › Widget de saldos."
-      : "Sin conexión. Se intentará otra vez en un rato.");
-    t.font = fuente("systemFont", chico ? 12 : 13);
-    t.textColor = COL.suave;
-    w.addSpacer();
-    return w;
-  }
-
-  const max = { small: 3, medium: 4, large: 9, extraLarge: 14 }[fam] || 4;
-  const tam = chico ? 12 : 14;
-  const vis = cs.length > max ? cs.slice(0, max - 1) : cs;
-  if (!cs.length) txt(w, "Aún no tienes cuentas", tam, COL.suave);
-  vis.forEach((c, i) => {
-    const f = w.addStack();
-    f.centerAlignContent();
-    txt(f, c.et, tam, COL.suave, "mediumSystemFont").minimumScaleFactor = 0.8;
-    f.addSpacer(6);
-    txt(f, c.f, chico ? tam : tam + 1, c.s < 0 ? COL.rojo : COL.texto, "semiboldSystemFont").minimumScaleFactor = 0.6;
-    if (i < vis.length - 1) w.addSpacer(chico ? 3 : 5);
-  });
-  if (cs.length > vis.length) {
-    w.addSpacer(4);
-    txt(w, "+" + (cs.length - vis.length) + " cuentas más", tam - 2, COL.suave);
-  }
-  w.addSpacer();
-  const pie = w.addStack();
-  pie.centerAlignContent();
-  if (chico && rev) txt(pie, rev + " por revisar", 11, COL.ambar, "semiboldSystemFont");
-  else txt(pie, (j.sinRed ? "Sin conexión · " : "") + cuando(j.act), 10, COL.suave);
+  if (bloqueo) { enBloqueo(w, j, cs, rev); return w; }
+  const C = colores(j);
+  fondo(w, C);
+  if (j.error) aviso(w, j, C);
+  else if (fam === "small") chico(w, j, C, cs, rev);
+  else if (fam === "large" || fam === "extraLarge") grande(w, j, C, cs, rev);
+  else mediano(w, j, C, cs, rev);
   return w;
 }
 
@@ -4483,25 +4655,41 @@ else if (fam === "large") await widget.presentLarge();
 else await widget.presentMedium();
 Script.complete();
 `;
-const WID_URL=()=>(CFG.supabaseUrl||"").replace(/\/+$/,"")+"/functions/v1/widget",widScript=k=>WIDJS.replace("__CLAVE__",k).replace("__URL__",WID_URL());
-var WIDT=0,WIDLAST="";
+// versión del código del widget: si sube, la app pide copiarlo otra vez y el widget viejo avisa abajo
+const WIDV=2;
+const WID_URL=()=>(CFG.supabaseUrl||"").replace(/\/+$/,"")+"/functions/v1/widget",widScript=k=>WIDJS.replace("__CLAVE__",k).replace("__URL__",WID_URL()).replace(/__VER__/g,String(WIDV));
+var WIDT=0,WIDLAST="",WIDTOK="";
 function widFoto(){const D=R,cs=(D.cuentas||[]).slice(0,30).map(c=>{const s=Math.round(ctaSaldo0(c,D)*100)/100,ef=isCash(c);
-  return {n:String(c.nombre||c.banco||"Cuenta").slice(0,40),d:ef?"":String(c.num||"").replace(/\D/g,"").slice(-4),f:fmtR(s),s,t:isTC(c)?"tc":ef?"efe":"ban"}});
-  return {v:1,cuentas:cs,rev:(D.pend||[]).length}}
-function widPlan(){if(!sb||!uid||isDemo()||!R.cfg||!R.cfg.widKey)return;clearTimeout(WIDT);WIDT=setTimeout(widSync,2500)}
+  return {n:String(c.nombre||c.banco||"Cuenta").slice(0,40),d:ef?"":String(c.num||"").replace(/\D/g,"").slice(-4),f:fmtR(s),s,t:isTC(c)?"tc":ef?"efe":"ban",c:ctaG(c).slice(0,2)}});
+  // «Mi dinero» igual que en Inicio (cuentas que suman) y los colores de la app para el fondo del widget
+  const tot=Math.round((D.cuentas||[]).filter(c=>c.incluir!==false).reduce((t,c)=>t+ctaSaldo0(c,D),0)*100)/100,th=THEMES[D.cfg&&D.cfg.tema]||THEMES[curTheme]||THEMES.sol;
+  return {v:1,sv:WIDV,cuentas:cs,rev:(D.pend||[]).length,tot,ft:fmtR(tot),tema:{a:th[1],b:th[2],k:th[3]}}}
+// se manda casi enseguida después de cada cambio
+function widPlan(){if(!sb||!uid||isDemo()||!R.cfg||!R.cfg.widKey)return;clearTimeout(WIDT);WIDT=setTimeout(()=>{WIDT=0;widSync()},700)}
 async function widSync(){if(!sb||!uid||isDemo()||!R.cfg.widKey||navigator.onLine===false)return;const f=widFoto(),j=JSON.stringify(f);if(j===WIDLAST)return;
   try{const {error}=await sb.from("widget").update({datos:f,actualizado:new Date().toISOString()}).eq("user_id",uid);if(!error)WIDLAST=j}catch(e){}}
+// al salir de la app (el iPhone la pausa casi de inmediato) se manda ya; keepalive deja terminar el envío aunque la app quede pausada
+function widSale(){if(!WIDT)return;clearTimeout(WIDT);WIDT=0;if(!sb||!uid||isDemo()||!R.cfg.widKey||navigator.onLine===false)return;
+  if(!WIDTOK){widSync();return}
+  const f=widFoto(),j=JSON.stringify(f);if(j===WIDLAST)return;
+  try{fetch((CFG.supabaseUrl||"").replace(/\/+$/,"")+"/rest/v1/widget?user_id=eq."+encodeURIComponent(uid),{method:"PATCH",keepalive:true,
+    headers:{apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+WIDTOK,"Content-Type":"application/json",Prefer:"return=minimal"},
+    body:JSON.stringify({datos:f,actualizado:new Date().toISOString()})}).then(r=>{if(r.ok)WIDLAST=j}).catch(()=>{})}catch(e){}}
+if(sb)sb.auth.onAuthStateChange((e,ses)=>{WIDTOK=(ses&&ses.access_token)||""});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)widSale()});
+addEventListener("pagehide",widSale);
 async function widApagar(){if(!sb||!uid)return true;try{const {error}=await sb.from("widget").update({key_hash:null,datos:null,actualizado:null}).eq("user_id",uid);if(error)return false}catch(e){return false}WIDLAST="";return true}
 function widPanel(){const on=!!R.cfg.widKey,ap=appleDev();
   openPanel(`<h3>Widget de saldos</h3>
-  <p class="note" style="margin-top:0">El saldo de cada cuenta y tus alertas por revisar, en la pantalla del iPhone. Se hace una sola vez.</p>
+  <p class="note" style="margin-top:0">Tu dinero, el saldo de cada cuenta y tus alertas por revisar, en la pantalla del iPhone. Se hace una sola vez.</p>
+  ${on&&R.cfg.widV!==WIDV?`<div class="alok">${ic("spark")}<b>Hay un diseño nuevo</b><span>Copia el código y, en Scriptable, reemplaza el que está en <b>Mis Finanzas</b>.</span></div>`:""}
   <ol class="alsteps al3">
     <li><b>Instala Scriptable</b><span>Es gratis.</span><a class="btn full" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">${ic("down")}Abrir App Store</a></li>
     <li><b>Copia el código</b><button class="btn yel full" data-act="wid-copy">${ic("copy")}Copiar código</button>${ap?`<a class="lnk" href="scriptable:///add" style="display:inline-flex;align-items:center;align-self:flex-start">Abrir Scriptable ›</a>`:""}</li>
     <li><b>Pégalo</b><span>En Scriptable toca <b>+</b>, pega el código y ponle de nombre <b>Mis Finanzas</b>.</span></li>
     <li><b>Agrega el widget</b><span>Mantén presionado el fondo de la pantalla › <b>Editar</b> › <b>Agregar widget</b> › <b>Scriptable</b>. Luego toca el widget › <b>Script</b> › <b>Mis Finanzas</b>.</span></li>
   </ol>
-  ${on?`<div class="alok">${ic("check")}<b>Enlace activo</b><span>Se actualiza cada vez que abres la app.</span></div>`:""}
+  ${on?`<div class="alok">${ic("check")}<b>Enlace activo</b><span>La app manda tus cambios al momento; el iPhone refresca el widget cada pocos minutos.</span></div>`:""}
   <p class="note">Quien tenga el código puede ver tus saldos. No lo compartas.</p>
   ${on?`<button class="btn danger full" data-act="wid-off">Anular enlace</button>`:""}
   <button class="btn solid full" data-act="close" style="margin-top:10px">Listo</button>`)}
@@ -4514,6 +4702,8 @@ Object.assign(ACT,{
     if(nueva){const f=widFoto(),{error}=await sb.from("widget").upsert({user_id:uid,key_hash:await sha256hex(k),datos:f,actualizado:new Date().toISOString()},{onConflict:"user_id"});
       if(error){toast("No se pudo activar el widget. Revisa tu conexión e intenta otra vez.");return}
       R.cfg.widKey=k;WIDLAST=JSON.stringify(f);saveMeta("cfg")}
+    if(R.cfg.widV!==WIDV){R.cfg.widV=WIDV;saveMeta("cfg")}
+    if(!nueva)widSync();
     toast("Código copiado. Pégalo en Scriptable.");widPanel()},
   "wid-off":async(_,b)=>{if(!confirmBtn(b,"Toca otra vez para anular"))return;if(!(await widApagar())){toast("No se pudo anular. Revisa tu conexión.");return}
     delete R.cfg.widKey;saveMeta("cfg");toast("Enlace anulado. El widget ya no muestra tus saldos.");widPanel()}

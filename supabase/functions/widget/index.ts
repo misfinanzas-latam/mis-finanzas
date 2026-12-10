@@ -20,12 +20,15 @@ Deno.serve(async (req) => {
   const { data: w, error } = await sb.from("widget").select("user_id,datos,actualizado").eq("key_hash", await sha256(key)).maybeSingle();
   if (error) return json({ ok: false, error: "Error interno" }, 500);
   if (!w) return json({ ok: false, error: "Clave no válida" }, 401);
+  // Las dos consultas van a la vez para responder más rápido.
   // La tabla no tiene llave foránea: si la cuenta ya no existe, se vacía la fila y la clave deja de servir.
-  const { data: u, error: eu } = await sb.auth.admin.getUserById(w.user_id);
+  const [{ data: u, error: eu }, { data: ib }] = await Promise.all([
+    sb.auth.admin.getUserById(w.user_id),
+    sb.from("inbox").select("source,text").eq("user_id", w.user_id).order("id").limit(200),
+  ]);
   if (!u?.user && (eu as { status?: number } | null)?.status === 404) {
     await sb.from("widget").update({ key_hash: null, datos: null, actualizado: null }).eq("user_id", w.user_id);
     return json({ ok: false, error: "Clave no válida" }, 401);
   }
-  const { data: ib } = await sb.from("inbox").select("source,text").eq("user_id", w.user_id).order("id").limit(200);
   return json(respuesta(w.datos, w.actualizado, nuevas(ib)));
 });
