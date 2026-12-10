@@ -153,8 +153,8 @@ function mensajes(uid: string, d: Awaited<ReturnType<typeof datos>>, L: ReturnTy
   const dd = +L.day.slice(8);
   if (forzar === "presu" || (!forzar && r.presu && (dd === 30 || (L.last && dd < 30)) && due(r.presuHora))) {
     const [yy, mm] = L.day.split("-").map(Number), nx = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, "0")}`;
-    const P = (d.cfg.presup || {})[nx], nom = MES[+nx.slice(5) - 1];
-    out.push({ kind: "presu", title: `Presupuesto de ${nom}`, body: P ? `Ya tienes “${P.nombre}”. Revisa tus fijos y escenarios antes del cierre y confirma o cámbialo.` : `Revisa tus fijos, arma tus escenarios y elige el presupuesto de ${nom} antes del cierre de mes.`, url: SITE + "?esp=&tab=proyeccion" });
+    const P = (d.cfg.plan || {})[nx], nom = MES[+nx.slice(5) - 1], n = P && Array.isArray(P.lines) ? P.lines.length : 0;
+    out.push({ kind: "presu", title: `Presupuesto de ${nom}`, body: n ? `Ya empezaste tu presupuesto de ${nom} (${n} ${n === 1 ? "línea" : "líneas"}). Revísalo antes de que empiece el mes.` : `Arma tu presupuesto de ${nom}: saldo inicial, ingresos y gastos. Te sugiere tus fijos y lo que sueles gastar.`, url: SITE + "?esp=&tab=proyeccion&plm=" + nx });
   }
   // Noche: diario / semana / mes (uno solo por noche)
   if (forzar === "pm" || forzar === "sem" || forzar === "mes" || (!forzar && due(r.pm))) {
