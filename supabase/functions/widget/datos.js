@@ -1,7 +1,7 @@
 // Arma la respuesta del widget de saldos a partir de la foto que guardó la app.
 // Solo devuelve lo necesario y limpia tipos, largos y colores, por si la foto viniera dañada.
 const limpia = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
-const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 // Igual que la app: los avisos sin dinero (códigos, claves) no cuentan como alertas por revisar.
 const sinDinero = (t) => {
   const l = norm(t);
