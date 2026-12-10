@@ -1192,6 +1192,17 @@ html.qap #sheet,html.qap #panel{visibility:hidden!important}
 .plnav b{min-width:8.4em!important;font-size:15px}
 .plini{border-radius:14px;background:var(--pl);padding:10px 12px!important;margin-top:4px}
 .plnew{margin:10px 0 0;display:flex;align-items:center;justify-content:center;gap:6px}
+.plbar{display:flex;gap:8px;margin-top:10px}
+.plbar .btn{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px}
+.plbar .btn .i{width:17px;height:17px}
+.plbar em{font-style:normal;font-size:12px;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--pl);display:inline-grid;place-items:center}
+.plli{display:flex;align-items:center;gap:2px}
+.plli>.it{flex:1;min-width:0}
+.pldel{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer;margin-right:-6px}
+.pldel .i{width:19px;height:19px}
+.pldel:active{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.plbtns{display:grid;gap:10px;margin-top:6px}
+.plesc .sugb .btn .i{width:17px;height:17px}
 .plsg{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .plsh{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mut);margin:2px 0 4px}
 .plsi{opacity:.92}
@@ -1808,12 +1819,13 @@ function planAnal(m,P){const G=P.lines.filter(l=>l.t==="g"),I=P.lines.filter(l=>
     <h4 class="plk">3 consejos para ahorrar</h4>${tips.map(t=>`<div class="tip">${bubI("bulb","#ca8a04")}<div><b>${esc(t.t)}</b><p>${esc(t.d)}${t.s>0?":":""}</p>${t.s>0?`<mark>Ahorro posible: ${fmt(t.s)}/mes</mark>`:""}</div></div>`).join("")}</div>`}
 function renderPlan(){const el=$("plan");if(!el)return;if(S!==R){el.innerHTML="";return}
   const m=planMesV(),P=planDe(m),L=P?P.lines:[],sg=planSugs(m),ti=planT(P,"i"),tg=planT(P,"g"),ini=planIni(P),fin=c2(ini+ti-tg),M=MES[+m.slice(5)-1];
-  const fila=l=>`<li><div class="it" data-act="pl-ln" data-id="${esc(m)}|${esc(l.id)}" role="button" tabindex="0">${bub(planCat(l))}<span class="tx"><b>${esc(l.n)}</b><span>${esc(planCat(l))}</span></span><span class="am${l.t==="i"?" pos":""}">${l.t==="i"?"+":""}${fmt(num(l.m))}</span></div></li>`;
+  const fila=l=>`<li class="plli"><div class="it" data-act="pl-ln" data-id="${esc(m)}|${esc(l.id)}" role="button" tabindex="0">${bub(planCat(l))}<span class="tx"><b>${esc(l.n)}</b><span>${esc(planCat(l))}</span></span><span class="am${l.t==="i"?" pos":""}">${l.t==="i"?"+":""}${fmt(num(l.m))}</span></div><button class="pldel" data-act="pl-del" data-id="${esc(m)}|${esc(l.id)}" aria-label="Quitar ${esc(l.n)}">${ic("trash")}</button></li>`;
   const sug=(t,S2)=>S2.length?`<div class="plsg"><div class="plsh"><span>Sugerencias</span><button class="lnk" data-act="pl-all" data-id="${esc(m)}|${t}">Agregar todas</button></div><ul class="list">${S2.map(s=>`<li><div class="it plsi">${bub(s.c)}<span class="tx"><b>${esc(s.n)}</b><span>${esc(s.por)}</span></span><span class="am">${fmt(s.m)}</span><button class="pladd" data-act="pl-add" data-id="${esc(m)}|${esc(s.k)}" aria-label="Agregar ${esc(s.n)}">${ic("plus")}</button></div></li>`).join("")}</ul></div>`:"";
   const sec=(t,tit,col,ico,tot)=>{const X=L.filter(l=>l.t===t);return `<details class="zone" data-z="pl${t}" data-def="1" style="--zc:${col}">${zsum(ico,tit,X.length?planNl(t,X.length):"Aún sin "+(t==="i"?"ingresos":"egresos"),fmt(tot))}<div class="zb">
     ${X.length?`<ul class="list">${X.map(fila).join("")}</ul>`:""}<button class="btn full plnew" data-act="pl-ln" data-id="${esc(m)}|n${t}">${ic("plus")}${t==="i"?"Agregar ingreso":"Agregar egreso"}</button>${sug(t,sg[t])}</div></details>`};
   el.innerHTML=`<div class="plL"><div class="rcard plh"><h2 class="h2i">${ic("trend")}Presupuesto</h2><div class="mnav plnav"><button class="ib" data-act="pl-mes" data-id="-1" aria-label="Mes anterior">‹</button><b>${esc(M)} ${m.slice(0,4)}</b><button class="ib" data-act="pl-mes" data-id="1" aria-label="Mes siguiente">›</button></div>
-    <div class="it plini" data-act="pl-ini" data-id="${esc(m)}" role="button" tabindex="0">${bubI("wallet","#0ea5e9")}<span class="tx"><b>Saldo inicial</b><span>${!P?"Sugerido: tu dinero de hoy":P.iniF?"Tu dinero al "+dShort(P.iniF):"Lo escribiste tú"}</span></span><span class="am">${fmt(ini)}</span></div></div>
+    <div class="it plini" data-act="pl-ini" data-id="${esc(m)}" role="button" tabindex="0">${bubI("wallet","#0ea5e9")}<span class="tx"><b>Saldo inicial</b><span>${!P?"Sugerido: tu dinero de hoy":P.iniF?"Tu dinero al "+dShort(P.iniF):"Lo escribiste tú"}</span></span><span class="am">${fmt(ini)}</span></div>
+    <div class="plbar"><button class="btn sm" data-act="pl-esc" data-id="${esc(m)}">${ic("copy")}Escenarios${planEscs().length?`<em>${planEscs().length}</em>`:""}</button>${P?`<button class="btn sm" data-act="pl-clr" data-id="${esc(m)}">${ic("trash")}Limpiar</button>`:""}</div></div>
     ${sec("i","Ingresos del mes","#16a34a","down",ti)}${sec("g","Egresos del mes","#e11d48","up",tg)}</div>
     <div class="plR"><div class="rcard pltot"><div class="plr"><span>Saldo inicial</span><b>${fmt(ini)}</b></div><div class="plr"><span>+ Ingresos</span><b class="pos">${fmt(ti)}</b></div><div class="plr"><span>− Egresos</span><b>${fmt(tg)}</b></div>
       <div class="plr plf"><span>Saldo final</span><b class="${fin<0?"neg":""}">${fmt(fin)}</b></div><p class="note">${!L.length?"Agrega tus ingresos y egresos, o toca las sugerencias.":ti-tg>=0?"Te sobran "+fmt(c2(ti-tg))+" en el mes.":"Te faltan "+fmt(c2(tg-ti))+" en el mes."}</p></div>
@@ -1826,6 +1838,27 @@ function planMigra(){if(isDemo()||S!==R||!R.cfg||R.cfg.planMig||!R.cfg.onboarded
     P[m]={ini,iniF:td,lines:o.lines.filter(l=>l&&(l.t==="i"||l.t==="g")&&num(l.m)>0).map(l=>{const n=String(l.n||"").trim().slice(0,60)||(l.t==="i"?"Ingreso":"Egreso");
       return {id:nid("l"),t:l.t,n,m:c2(num(l.m)),c:planCatDe(l.t,n)}})}});
   R.cfg.planMig=1;saveMeta("cfg")}
+// Escenarios del presupuesto (R.cfg.planEsc): copias de un plan, con nombre (Escenario 1, 2…), para usarlas en cualquier mes.
+// [{id, n: nombre, f: día en que se guardó, de: mes del que salió, lines:[{id,t,n,m,c}]}]. No tocan tus cuentas.
+const planEscs=()=>(R.cfg&&R.cfg.planEsc)||[];
+function escSig(){let k=0;planEscs().forEach(e=>{const r=/^Escenario (\d+)$/.exec(e.n||"");if(r)k=Math.max(k,+r[1])});return "Escenario "+(k+1)}
+const escLn=L=>(L||[]).filter(l=>l&&(l.t==="i"||l.t==="g")&&c2(num(l.m))>0).map(l=>{const n=String(l.n||"").trim().slice(0,60)||(l.t==="i"?"Ingreso":"Egreso");return {id:nid("l"),t:l.t,n,m:c2(num(l.m)),c:l.c||planCatDe(l.t,n)}});
+const escTot=(e,t)=>c2(e.lines.filter(l=>l.t===t).reduce((s,l)=>s+num(l.m),0));
+function escGuarda(m){const P=planDe(m);if(!P||!P.lines.length)return null;const e={id:nid("e"),n:escSig(),f:todayStr(),de:m,lines:escLn(P.lines)};(R.cfg.planEsc||(R.cfg.planEsc=[])).push(e);return e}
+function escPanel(m){const L=planEscs(),P=planDe(m),ml=MES[+m.slice(5)-1],nl=n=>n+(n===1?" línea":" líneas");
+  openPanel(`<h3>Escenarios</h3><p class="note">Guarda tu presupuesto y úsalo en cualquier mes. No cambia tus cuentas.</p>
+  ${P&&P.lines.length?`<button class="btn solid full" data-act="pl-esc-save" data-id="${esc(m)}">${ic("plus")}Guardar ${esc(ml)} como ${esc(escSig())}</button>`:""}
+  ${L.length?`<ul class="list plesc">${L.map(e=>`<li class="sug"><div class="it">${bubI("copy","#7c5cff")}<span class="tx"><b>${esc(e.n)}</b><span>${nl(e.lines.length)} · +${fmt0(escTot(e,"i"))} · −${fmt0(escTot(e,"g"))}</span></span></div>
+    <div class="sugb"><button class="btn sm" data-act="pl-esc-del" data-id="${esc(e.id)}" aria-label="Eliminar ${esc(e.n)}">${ic("trash")}</button><button class="btn sm solid" data-act="pl-esc-use" data-id="${esc(m)}|${esc(e.id)}">Usar en ${esc(ml)}</button></div></li>`).join("")}</ul>`:`<p class="empty">Aún no tienes escenarios. Arma tu presupuesto y guárdalo aquí.</p>`}`)}
+// una vez: tus escenarios de antes (activos y archivados) y los presupuestos que aplicaste pasan a la lista. Lo viejo no se toca.
+function escMigra(){if(isDemo()||S!==R||!R.cfg||R.cfg.planEscMig||!R.cfg.onboarded)return;const L=R.cfg.planEsc||(R.cfg.planEsc=[]),td=todayStr();
+  const firma=ls=>ls.map(l=>l.t+"|"+norm(l.n)+"|"+c2(num(l.m))).sort().join(";");
+  (R.escs||[]).forEach(o=>{if(!o||!Array.isArray(o.lines))return;const ls=escLn(o.lines.map(l=>({t:l.t,n:l.n,m:num(l.m)*(l.f==null?1:num(l.f))})));
+    if(ls.length)L.push({id:nid("e"),n:String(o.nombre||"Escenario").trim().slice(0,40)||"Escenario",f:o.creado||td,lines:ls})});
+  const P=R.cfg.presup||{};Object.keys(P).sort().forEach(m=>{const o=P[m];if(!o||!Array.isArray(o.lines)||!/^\d{4}-\d{2}$/.test(m))return;
+    const ls=escLn(o.lines.map(l=>({t:l.t,n:l.n,m:num(l.m)})));if(!ls.length||L.some(e=>firma(e.lines)===firma(ls)))return; // igual a un escenario: no se repite
+    L.push({id:nid("e"),n:(String(o.nombre||"Presupuesto").trim().slice(0,40)||"Presupuesto")+" ("+mLabel(m).toLowerCase()+")",f:td,de:m,lines:ls})});
+  R.cfg.planEscMig=1;saveMeta("cfg")}
 const horizon=()=>+(S.cfg.horizon||6);
 
 // ---------- filas
@@ -3175,7 +3208,7 @@ function cxAll(){document.querySelectorAll("select[data-cx]").forEach(s=>{const 
   $(s.id+"_x").hidden=s.value!=="__c";})}
 new MutationObserver(()=>cxAll()).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("change",e=>{const s=e.target;if(s.matches&&s.matches("select[data-cx]")){cxAll();const x=$(s.id+(s.dataset.cx==="freq"?"_n":"_x"));if(x&&(s.value==="__c"||s.value==="custom"))x.focus()}});
-const confirmBtn=(b,label)=>{if(b.dataset.armed){return true}b.dataset.armed=1;const t=b.textContent;b.textContent=label;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t}},4000);return false};
+const confirmBtn=(b,label)=>{if(b.dataset.armed){return true}b.dataset.armed=1;const t=b.innerHTML;b.textContent=label;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.innerHTML=t}},4000);return false}; // innerHTML: un botón con ícono vuelve con su ícono
 
 function accCardsRender(){const el=$("accCards");if(el)el.innerHTML=accCards.length?accCards.map((t,i)=>`<span>···${esc(t.d)} · ${esc(t.tipo)}<button data-act="acc-card-del" data-id="${esc(i)}" aria-label="Quitar">×</button></span>`).join(""):`<span class="note" style="background:none;padding:0">Ninguna todavía</span>`}
 function accView(id){const c=S.cuentas.find(x=>x.id===id);if(!c)return;const sa=ctaSaldo(c);
@@ -3707,6 +3740,22 @@ const ACT={
     l.n=n;l.m=mo;l.c=c||(l.t==="i"?"Otros ingresos":"Otros");saveMeta("cfg");closePanel();toast(nw?"Agregado al presupuesto":"Cambio guardado")},
   "pl-ln-del":id=>{const [m,lid]=id.split("|"),P=planDe(m);if(!P)return;const i=P.lines.findIndex(x=>x.id===lid);if(i<0)return;const l=P.lines.splice(i,1)[0];
     saveMeta("cfg");closePanel();toast("Quitado del presupuesto","Deshacer",()=>{P.lines.splice(Math.min(i,P.lines.length),0,l);saveMeta("cfg")})},
+  "pl-del":id=>{const [m,lid]=id.split("|"),P=planDe(m);if(!P)return;const i=P.lines.findIndex(x=>x.id===lid);if(i<0)return;const l=P.lines.splice(i,1)[0];
+    saveMeta("cfg");toast("Quitado del presupuesto","Deshacer",()=>{P.lines.splice(Math.min(i,P.lines.length),0,l);saveMeta("cfg")})},
+  "pl-clr":m=>{const P=planDe(m);if(!P)return;const n=P.lines.length;
+    openPanel(`<h3>Limpiar presupuesto</h3><p class="note">Se ${n===1?"quita la línea":"quitan las "+n+" líneas"} de ${esc(mLabel(m).toLowerCase())} y el saldo inicial vuelve a tu dinero de hoy. Tus cuentas no cambian.</p>
+    <div class="plbtns">${n?`<button class="btn solid full" data-act="pl-clr-ok" data-id="${esc(m)}|s">${ic("copy")}Guardar como ${esc(escSig())} y limpiar</button>`:""}<button class="btn danger full" data-act="pl-clr-ok" data-id="${esc(m)}|">Solo limpiar</button><button class="btn full" data-act="close">Cancelar</button></div>`)},
+  "pl-clr-ok":id=>{const [m,s]=id.split("|"),P=planDe(m);if(!P)return;const e=s==="s"?escGuarda(m):null;delete R.cfg.plan[m];saveMeta("cfg");closePanel();
+    toast(e?"Guardado como "+e.n+" y limpio":"Presupuesto limpio","Deshacer",()=>{R.cfg.plan[m]=P;saveMeta("cfg")})},
+  "pl-esc":m=>escPanel(/^\d{4}-\d{2}$/.test(m||"")?m:planMesV()),
+  "pl-esc-save":m=>{const e=escGuarda(m);if(!e)return;saveMeta("cfg");escPanel(m);toast("Guardado como "+e.n)},
+  "pl-esc-use":id=>{const [m,eid]=id.split("|"),e=planEscs().find(x=>x.id===eid),P=planDe(m),n=P?P.lines.length:0;if(!e)return;if(!n)return ACT["pl-esc-ok"](id);
+    openPanel(`<h3>Usar «${esc(e.n)}»</h3><p class="note">Reemplaza ${n===1?"la línea":"las "+n+" líneas"} de ${esc(mLabel(m).toLowerCase())} con las de este escenario. El saldo inicial no cambia, ni tus cuentas.</p>
+    <div class="g2"><button class="btn full" data-act="pl-esc" data-id="${esc(m)}">Cancelar</button><button class="btn solid full" data-act="pl-esc-ok" data-id="${esc(id)}">Reemplazar</button></div>`)},
+  "pl-esc-ok":id=>{const [m,eid]=id.split("|"),e=planEscs().find(x=>x.id===eid);if(!e)return;const habia=!!planDe(m),P=planHaz(m),antes=P.lines;
+    P.lines=escLn(e.lines);saveMeta("cfg");closePanel();toast("Usando «"+e.n+"» en "+mLabel(m).toLowerCase(),"Deshacer",()=>{if(!habia)delete R.cfg.plan[m];else{const Q=planDe(m);if(Q)Q.lines=antes}saveMeta("cfg")})},
+  "pl-esc-del":(id,b)=>{if(!confirmBtn(b,"Toca otra vez"))return;const L=planEscs(),i=L.findIndex(x=>x.id===id);if(i<0)return;const e=L.splice(i,1)[0];saveMeta("cfg");escPanel(planMesV());
+    toast("Escenario eliminado","Deshacer",()=>{L.splice(Math.min(i,L.length),0,e);saveMeta("cfg")})},
   "pl-ini":m=>{const P=planDe(m),sg=planIniSug();openPanel(`<h3>Saldo inicial</h3><p class="note">Con cuánto empiezas ${esc(mLabel(m).toLowerCase())}. Tu dinero de hoy: ${fmt(sg)}.</p>
     <label class="f">Monto<input id="plI" class="amt" data-money inputmode="decimal" value="${num(planIni(P)).toFixed(2)}"></label>
     <div class="g2"><button class="btn full" data-act="pl-ini-hoy" data-id="${esc(m)}">Usar ${fmt(sg)}</button><button class="btn solid full" data-act="pl-ini-ok" data-id="${esc(m)}">Guardar</button></div>`)},
@@ -4926,7 +4975,7 @@ async function enterSession(user){
       if(lsGet("mf.pinreset."+uid,0)){lsDel("mf.pinreset."+uid);lsDel(PFK());if(R.cfg.pinHash){pinDel();writeDoc("cfg",R.cfg)}setTimeout(()=>{pinForm();toast("Crea tu PIN nuevo")},900)}
       if(!Object.keys(lsGet(QK(),{})).length)setStatus("Guardado en tu cuenta · privado");else col.flush();
       sb.rpc("es_admin").then(({data})=>{esAdmin=data===true}).catch(()=>{});if(R.cfg.viaje)moGet();espP=espLoad();
-      cashOK=true;setTimeout(planMigra,0);
+      cashOK=true;setTimeout(()=>{planMigra();escMigra()},0);
     }
     cacheSave();start();render();
     if(!inboxSub){inboxSub=true;pullInbox();sb.channel("inbox-"+uid).on("postgres_changes",{event:"INSERT",schema:"public",table:"inbox",filter:"user_id=eq."+uid},()=>setTimeout(pullInbox,400)).subscribe();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pullInbox()})}
