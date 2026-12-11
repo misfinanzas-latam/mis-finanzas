@@ -35,5 +35,7 @@ export function respuesta(d, act, extra) {
     ok: true, v: 1, act: typeof act === "string" && !isNaN(Date.parse(act)) ? act : null, rev: Math.min(999, a + b), cuentas,
     tot: Number.isFinite(tot) ? Math.round(tot * 100) / 100 : null, ft: limpia(d.ft, 24) || null, tema,
     sv: Number.isInteger(d.sv) && d.sv > 0 && d.sv < 100 ? d.sv : 1,
+    // ojo del widget: montos ocultos en la pantalla, salvo que lo apagues en la app
+    oc: !(d.oc === 0 || d.oc === false),
   };
 }
