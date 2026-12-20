@@ -1132,6 +1132,47 @@ html,body{overscroll-behavior-y:none}
 .bpy>summary{list-style:none;cursor:pointer}.bpy>summary::-webkit-details-marker{display:none}.bpy>summary .hojam::after{content:"";width:7px;height:7px;margin-left:4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}.bpy[open]>summary .hojam::after{transform:rotate(225deg) translate(-2px,0)}
 .bpn{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#7c5cff 10%,transparent);color:var(--ink)}.bpn .i{width:18px;height:18px;flex:none;margin-top:1px;color:#7c5cff}
 .pdet{margin:8px 0 0;font-size:13px}.pdet summary{cursor:pointer;color:var(--mut)}.pdet pre{white-space:pre-wrap;font-size:12px;background:var(--pl);border-radius:10px;padding:8px}
+/* modo auditoría: SMS del banco contra lo registrado */
+.aud textarea.ta{min-height:92px}
+.aud .audk{border:1px solid var(--line);border-radius:16px;padding:12px;margin:2px 0 12px;background:var(--card)}
+.aud .audkt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mut)}.aud .audkt b{font-size:16px;color:var(--ink)}
+.aud .audkg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.aud .audkg>span{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;background:var(--pl);font-size:12.5px;color:var(--mut);line-height:1.25}
+.aud .audkg>span b{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.aud .audkg>span.ok b{color:var(--grn)}.aud .audkg>span.bad b{color:var(--red)}.aud .audkg>span.warn b{color:light-dark(#b45309,#fbbf24)}
+.aud .audd{margin:10px 0 0;font-size:14px;line-height:1.35}.aud .audd.ok{display:flex;gap:6px;align-items:center;color:var(--grn)}.aud .audd.ok .i{width:18px;height:18px}
+.aud .neg{color:var(--red)}
+.aud .audb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin-top:12px;font-size:12.5px;color:var(--mut)}
+.aud .audb>span{display:flex;flex-direction:column;gap:4px}.aud .audb>span b{height:42px;display:flex;align-items:center;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.aud .audb label{display:flex;flex-direction:column;gap:4px}
+.aud .audb input{width:100%;height:42px;font:16px "Hanken Grotesk",sans-serif;padding:0 10px;border:1.5px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink)}
+.aud .audg2{margin:8px 0 0;font-size:13.5px;line-height:1.35}.aud .audg2:empty{display:none}.aud .audg2 .i{width:16px;height:16px;vertical-align:-3px;color:var(--grn)}
+.aud .auds{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--pl);font-size:13px;line-height:1.35;margin:0 0 10px}.aud .auds em{font-style:normal;font-weight:600}
+.aud .audu,.aud .audv{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;font-size:13.5px;line-height:1.35;margin:0 0 10px}
+.aud .audu{background:color-mix(in srgb,var(--red) 11%,transparent)}.aud .audu>.i{color:var(--red)}
+.aud .audv{background:var(--pl)}.aud .audv p{margin:0}
+.aud .augh,.aud details.audg>summary{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mut)}
+.aud .augh{margin:16px 0 2px}.aud .augh em,.aud details.audg>summary em{margin-left:auto;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.aud details.audg{border-top:1px solid var(--line);margin-top:8px}
+.aud details.audg>summary{list-style:none;cursor:pointer;min-height:46px}
+.aud details.audg>summary span{display:flex;align-items:center;gap:6px}.aud details.audg>summary span .i{width:18px;height:18px}
+.aud details.audg>summary::after{content:"›";font-size:22px;line-height:1;transform:rotate(90deg);transition:transform .15s}.aud details.audg[open]>summary::after{transform:rotate(-90deg)}
+.aud details.audp>summary::after{margin-left:auto}
+.aud details.audg>summary::-webkit-details-marker,.aud details.aur>summary::-webkit-details-marker{display:none}
+.aud details.aur{border-bottom:1px solid var(--line)}.aud .aul>details.aur:last-child{border-bottom:0}
+.aud details.aur>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 0;min-height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.aud .aur .tx{flex:1;min-width:0}.aud .aur .tx b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aud .aur .tx span{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aud .aur .am{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.aud .aur .am.pos{color:var(--grn)}.aud .aur .am small{display:block;font-size:11.5px;font-weight:500;color:var(--mut)}
+.aud .aux{padding:0 0 12px 42px}.aud .aux>p{margin:0 0 8px;font-size:13px;line-height:1.35}
+.aud .aux pre{white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--pl);border-radius:10px;padding:8px 10px;margin:0 0 8px;max-height:180px;overflow:auto}
+.aud .aux .btn{min-height:42px;font-size:14px;padding:0 10px;white-space:normal;line-height:1.15}
+.aud .audw{display:flex;gap:6px;align-items:center;color:var(--red);font-weight:600}.aud .audw .i{width:16px;height:16px}
+.aud .audq{display:block;margin:10px 0 0;font-size:13px;color:var(--red)}
+.aud .audn{font-size:12.5px;color:var(--mut);margin:2px 0 8px;line-height:1.35}
+.aud .audi{font-size:12px;color:var(--mut);text-align:center;margin:12px 0 0}
+.aud .audp .g2{margin-bottom:6px}
+@media (max-width:359px){.aud .aux{padding-left:0}}
 /* Fijos: selector de mes, barra de avance, recibidos/pagados plegados */
 .fxm{display:flex;justify-content:center;margin:0 0 14px}.fxm .mlb::after,.fxm .mlb::before{content:none!important;display:none!important}.fxm .mlb{min-width:150px;height:40px;border:0;background:none;color:var(--ink);font:700 16px "Hanken Grotesk",sans-serif;cursor:pointer;border-radius:999px;padding:0 10px}.fxm .mlb.on{color:var(--acc,#2563eb);text-decoration:underline;text-underline-offset:4px}
 .zt .zbar{display:block;height:5px;border-radius:3px;margin-top:7px;max-width:190px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}.zt .zbar i{display:block;height:100%;border-radius:3px;background:var(--bc)}
@@ -1469,7 +1510,7 @@ const BANCOS=["Banco Agrícola","Banco Cuscatlán","Davivienda","BAC Credomatic"
 const TIPOSC=["Ahorro","Cuenta corriente","Tarjeta de crédito","Depósito a plazo","Efectivo","Inversión","Otro"];
 const FREQ={mensual:["Mensual",1],quincenal:["Quincenal",2],semanal:["Semanal",4.33],variable:["Variable",1],unica:["Una sola vez",0]};
 const COLS=["var(--ink)","#e0b800","#2f6fdf","#d0461b","#1d8a4a","#8a8a84"];
-const IC={camera:'<path class="f" d="M3.5 9.5A1.5 1.5 0 0 1 5 8h2.3l1.4-2.1a1.6 1.6 0 0 1 1.3-.7h4a1.6 1.6 0 0 1 1.3.7L16.7 8H19a1.5 1.5 0 0 1 1.5 1.5v8.8a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><circle cx="12" cy="13.6" r="3.4"/><circle class="fo" cx="12" cy="13.6" r="1.5"/><circle class="s" cx="17.3" cy="10.7" r=".8"/>',swap:'<path d="M4 8h14.5M15 4.5 18.5 8 15 11.5M20 16H5.5M9 12.5 5.5 16 9 19.5"/>',eye:'<path class="f" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/><circle class="s" cx="12" cy="12" r="1.3"/>',eyeoff:'<path class="f" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M9.8 9.8a3.2 3.2 0 0 0 4.4 4.4M3.5 3.5l17 17"/>',bell:'<path class="f" d="M6.2 15.8V11a5.8 5.8 0 0 1 11.6 0v4.8l1.6 2.2H4.6z"/><path d="M10 20.3a2.1 2.1 0 0 0 4 0M12 3.2v2"/>',inbox:'<path class="f" d="M4.2 6.3A1.6 1.6 0 0 1 5.7 5h12.6a1.6 1.6 0 0 1 1.5 1.3L21.5 13v5.4a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6V13z"/><path d="M2.5 13H8l1.5 2.6h5L16 13h5.5M12 7.5v4M10.2 9.8 12 11.6l1.8-1.8"/>',edit:'<path class="f" d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z"/><path d="M13.8 7l3.2 3.2M13 20h7"/>',cart:'<path class="f" d="M6.2 6.5h14.3l-1.6 7.2a1.6 1.6 0 0 1-1.6 1.3H8.6a1.6 1.6 0 0 1-1.6-1.3z"/><path d="M2.5 3.5h2.2a1 1 0 0 1 1 .8L7.8 15M10 10.5h7"/><circle cx="9.5" cy="19.3" r="1.5"/><circle cx="17" cy="19.3" r="1.5"/>',food:'<path d="M3.5 3.5v5a1.8 1.8 0 0 0 3.6 0v-5M5.3 3.5V21M19.5 21V3.5c-1.8.9-2.8 3-2.8 6v3.2h2.8"/><circle class="f" cx="11.9" cy="12.5" r="3.6"/><circle cx="11.9" cy="12.5" r="1.5"/>',fuel:'<path class="f" d="M4.5 20.5V5A1.5 1.5 0 0 1 6 3.5h6.5A1.5 1.5 0 0 1 14 5v15.5z"/><path d="M3 20.5h12.5M14 9h1.8a1.7 1.7 0 0 1 1.7 1.7v4.6a1.25 1.25 0 0 0 2.5 0V8.2l-2.6-2.7"/><rect class="fo" x="6.8" y="6" width="4.9" height="3.6" rx=".7"/>',car:'<path class="f" d="M4 12.5l1.6-4.6a2 2 0 0 1 1.9-1.4h9a2 2 0 0 1 1.9 1.4l1.6 4.6v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M5 11h14M6 18.5V20M18 18.5V20"/><circle class="s" cx="7.6" cy="14.6" r="1.1"/><circle class="s" cx="16.4" cy="14.6" r="1.1"/><path d="M10.5 15h3"/>',bolt:'<path class="f" d="M13.2 2.8 5 13.5h6.2l-.6 7.7L19 10.4h-6.3z"/>',heart:'<path class="f" d="M12 20.2S4 15.5 3 10.3A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 3.3C20 15.5 12 20.2 12 20.2z"/><path d="M6.6 12.4h2.5l1.4-2.4 2.2 4.6 1.4-2.2h3.3"/>',book:'<path class="f" d="M12 6.5C10.3 5.2 7.8 4.5 4.5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.2 0 5.7.6 7.5 2 1.8-1.4 4.3-2 7.5-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.8.7-7.5 2z"/><path d="M12 6.5v14"/>',grad:'<path class="f" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6v4.2c1.4 1.3 3.3 2 5.5 2s4.1-.7 5.5-2v-4.2M21.5 9.5v5"/><circle class="s" cx="21.5" cy="15.6" r="1"/>',home:'<path class="fo" d="M5.2 10 12 4.4 18.8 10v10H5.2z"/><path d="M3 11.2 12 4l9 7.2M5.2 9.8V19a1 1 0 0 0 1 1h11.6a1 1 0 0 0 1-1V9.8M10 20v-4.8a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V20"/>',sofa:'<path class="fo" d="M5.5 11.5V8.2A2.2 2.2 0 0 1 7.7 6h8.6a2.2 2.2 0 0 1 2.2 2.2v3.3z"/><path d="M5.5 11V8.2A2.2 2.2 0 0 1 7.7 6h8.6a2.2 2.2 0 0 1 2.2 2.2V11"/><path class="f" d="M3.5 11.8a1.8 1.8 0 0 1 3.5.4v1.3h10v-1.3a1.8 1.8 0 0 1 3.5-.4V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/><path d="M6 18.5V20M18 18.5V20"/>',shirt:'<path class="f" d="M8.5 3.5 12 5.2l3.5-1.7 5 3.2-2.3 3.8-2.2-1v11H8V9.5l-2.2 1-2.3-3.8z"/><path d="M10 4.4a2 2 0 0 0 4 0"/>',star:'<path class="f" d="m12 3.2 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',ticket:'<path class="f" d="M3.5 8A1.5 1.5 0 0 1 5 6.5h14A1.5 1.5 0 0 1 20.5 8v2a2 2 0 0 0 0 4v2a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 16v-2a2 2 0 0 0 0-4z"/><path d="M14.5 7v1.5M14.5 11.2v1.6M14.5 15.5V17"/><path class="fo" d="m9.2 9.6.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.5.8.3-1.7-1.2-1.2 1.7-.2z"/>',card:'<rect class="f" x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 15h3.5M13 15h1.5"/>',dots:'<circle class="f" cx="12" cy="12" r="9"/><circle class="s" cx="7.8" cy="12" r="1.3"/><circle class="s" cx="12" cy="12" r="1.3"/><circle class="s" cx="16.2" cy="12" r="1.3"/>',money:'<rect class="f" x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M2.5 9a3 3 0 0 0 3-3M18.5 6a3 3 0 0 0 3 3M21.5 15a3 3 0 0 0-3 3M5.5 18a3 3 0 0 0-3-3"/>',send:'<path class="f" d="M21.5 2.5 2.9 10.3a.6.6 0 0 0 0 1.1l6.9 3 3 6.9a.6.6 0 0 0 1.1 0z"/><path d="M21.5 2.5 9.8 14.4"/>',brief:'<rect class="f" x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h7.5M13.5 12.5H21"/><rect x="10.5" y="11" width="3" height="3" rx=".6"/>',store:'<path class="f" d="M3.5 9 5 4.5h14L20.5 9a2.83 2.83 0 0 1-5.67 0 2.83 2.83 0 0 1-5.66 0A2.83 2.83 0 0 1 3.5 9z"/><path d="M5 12.2V20h14v-7.8M9.5 20v-4.5h5V20M9.2 4.5 8.7 9M14.8 4.5l.5 4.5"/>',key:'<circle class="f" cx="8" cy="15.5" r="4.5"/><circle cx="8" cy="15.5" r="1.3"/><path d="m11.3 12.2 8.7-8.7M16.5 7l2.5 2.5M14.3 9.2l1.8 1.8"/>',user:'<circle class="f" cx="12" cy="8" r="4"/><path class="f" d="M4.5 20.5a7.5 7.5 0 0 1 15 0z"/>',cal:'<rect class="f" x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.8v3.4M16 2.8v3.4"/><circle class="s" cx="8" cy="13.6" r="1"/><circle class="s" cx="12" cy="13.6" r="1"/><circle class="s" cx="16" cy="13.6" r="1"/><circle class="s" cx="8" cy="17.2" r="1"/><circle class="s" cx="12" cy="17.2" r="1"/>',check:'<path class="b" d="m5 12.5 4.5 4.5L19 7.5"/>',plus:'<path class="b" d="M12 5v14M5 12h14"/>',minus:'<path class="b" d="M5 12h14"/>',bank:'<path class="f" d="M3 9.5 12 4l9 5.5z"/><path d="M5.5 9.5v8M9.8 9.5v8M14.2 9.5v8M18.5 9.5v8M3.5 17.5h17M2.5 20.5h19"/><circle class="s" cx="12" cy="7.3" r=".9"/>',piggy:'<path class="f" d="M19 9.5c1 .7 1.5 1.6 1.5 2.5h1v3h-1.6a7 7 0 0 1-2.4 2.4V20h-3v-1.5h-4V20h-3v-2.8A6.5 6.5 0 0 1 4 12c0-3.6 3.6-6.5 8-6.5 1.5 0 2.9.3 4 .9L18.5 5v4.5z"/><circle class="s" cx="15.6" cy="10.6" r=".9"/><path d="M9.5 8.3h3.5"/>',down:'<path class="b" d="M12 4.5v15M5.5 13 12 19.5 18.5 13"/>',up:'<path class="b" d="M12 19.5v-15M5.5 11 12 4.5 18.5 11"/>',table:'<rect class="f" x="3" y="3.5" width="18" height="17" rx="2.5"/><path class="fo" d="M3 9V6a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6v3z"/><path d="M3 9h18M3 14.5h18M9.5 9v11.5"/>',copy:'<rect class="f" x="8" y="8" width="12.5" height="12.5" rx="2.2"/><path d="M16 8V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2H8"/>',alert:'<path class="f" d="M10.3 4.1a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4"/><circle class="s" cx="12" cy="16.7" r="1.05"/>',info:'<circle class="f" cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle class="s" cx="12" cy="7.9" r="1.05"/>',bulb:'<path class="f" d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v.5h5V16c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3M12 6.5a2.6 2.6 0 0 0-2.6 2.6"/>',pin:'<path class="f" d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',chart:'<rect class="f" x="4" y="11" width="3.6" height="8.5" rx="1"/><rect class="f" x="10.2" y="4.5" width="3.6" height="15" rx="1"/><rect class="f" x="16.4" y="13.5" width="3.6" height="6" rx="1"/><path d="M2.5 21h19"/>',lock:'<rect class="f" x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3M12 16v2"/><circle class="s" cx="12" cy="15" r="1.3"/>',trend:'<path class="fo" d="M3 17l6-6 4 4 8-8v13H3z"/><path d="M3 17l6-6 4 4 8-8M15.5 7H21v5.5"/>',wallet:'<path class="fo" d="M3.5 8.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-14a2 2 0 0 1-2-2z"/><path d="M17 8.5v-3H5.5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-14a2 2 0 0 1-2-2v-11"/><path d="M20.5 12.5h-3a1.5 1.5 0 0 0 0 3h3"/><circle class="s" cx="17.6" cy="14" r=".85"/>',clock:'<circle class="f" cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',spark:'<path class="f" d="M11 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6z"/><path class="f" d="M18.5 14.5c.3 1.7.8 2.2 2.5 2.5-1.7.3-2.2.8-2.5 2.5-.3-1.7-.8-2.2-2.5-2.5 1.7-.3 2.2-.8 2.5-2.5z"/>',repeat:'<path d="M17 3l3 3-3 3M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/>',link:'<path d="M10 14.5a4 4 0 0 0 5.66 0l2.84-2.84a4 4 0 0 0-5.66-5.66L11.5 7.34M14 9.5a4 4 0 0 0-5.66 0L5.5 12.34a4 4 0 0 0 5.66 5.66l1.34-1.34"/>',gear:'<path class="f" d="M10.3 3.5h3.4l.5 2.3 1.6.9 2.2-.8 1.7 2.9-1.7 1.6v1.9l1.7 1.6-1.7 2.9-2.2-.8-1.6.9-.5 2.3h-3.4l-.5-2.3-1.6-.9-2.2.8-1.7-2.9 1.7-1.6v-1.9L4.3 8.8 6 5.9l2.2.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',trash:'<path class="f" d="M5.5 7h13l-1 12.2a1.5 1.5 0 0 1-1.5 1.3H8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M3.5 7h17M9 7V4.8A1.3 1.3 0 0 1 10.3 3.5h3.4A1.3 1.3 0 0 1 15 4.8V7M10 11v6M14 11v6"/>'};IC.cam=IC.camera;IC.users='<circle class="f" cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.6 14.4c2.5-.2 4.3 1.3 4.9 4.1"/>';IC.plane='<path class="f" d="M12 2.6c.9 0 1.5.8 1.5 1.8v5l7 4.3v2l-7-2.2v4.5l2 1.5V21L12 20.1 8.5 21v-1.5l2-1.5v-4.5l-7 2.2v-2l7-4.3v-5c0-1 .6-1.8 1.5-1.8z"/>';IC.mic='<rect class="f" x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.6V21M8.8 21h6.4"/>';IC.calc='<rect class="f" x="5" y="2.5" width="14" height="19" rx="2.6"/><rect x="8" y="5.4" width="8" height="3.6" rx=".9"/><circle class="s" cx="9" cy="12.6" r=".95"/><circle class="s" cx="12" cy="12.6" r=".95"/><circle class="s" cx="15" cy="12.6" r=".95"/><circle class="s" cx="9" cy="16.8" r=".95"/><circle class="s" cx="12" cy="16.8" r=".95"/><circle class="s" cx="15" cy="16.8" r=".95"/>';IC.image='<rect class="f" x="3" y="4.5" width="18" height="15" rx="2.5"/><circle class="s" cx="8.6" cy="9.6" r="1.6"/><path d="m3.6 17.6 5.1-5.1a1.2 1.2 0 0 1 1.7 0l3.4 3.4 2.2-2.2a1.2 1.2 0 0 1 1.7 0l3.6 3.6"/>';IC.shield='<path class="f" d="M12 3 4.5 5.8v5.6c0 4.6 3.1 8.2 7.5 9.6 4.4-1.4 7.5-5 7.5-9.6V5.8z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/>';IC.devices='<rect class="f" x="2.5" y="4.5" width="13" height="10" rx="1.6"/><path d="M6 19h6M9 14.5V19"/><rect class="f" x="15.5" y="9" width="6" height="11" rx="1.4"/><circle class="s" cx="18.5" cy="17.6" r=".7"/>';
+const IC={lupa:'<circle class="f" cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 20.5 20.5"/><path d="m7.7 10.6 1.9 1.9 3.5-3.7"/>',camera:'<path class="f" d="M3.5 9.5A1.5 1.5 0 0 1 5 8h2.3l1.4-2.1a1.6 1.6 0 0 1 1.3-.7h4a1.6 1.6 0 0 1 1.3.7L16.7 8H19a1.5 1.5 0 0 1 1.5 1.5v8.8a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><circle cx="12" cy="13.6" r="3.4"/><circle class="fo" cx="12" cy="13.6" r="1.5"/><circle class="s" cx="17.3" cy="10.7" r=".8"/>',swap:'<path d="M4 8h14.5M15 4.5 18.5 8 15 11.5M20 16H5.5M9 12.5 5.5 16 9 19.5"/>',eye:'<path class="f" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/><circle class="s" cx="12" cy="12" r="1.3"/>',eyeoff:'<path class="f" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M9.8 9.8a3.2 3.2 0 0 0 4.4 4.4M3.5 3.5l17 17"/>',bell:'<path class="f" d="M6.2 15.8V11a5.8 5.8 0 0 1 11.6 0v4.8l1.6 2.2H4.6z"/><path d="M10 20.3a2.1 2.1 0 0 0 4 0M12 3.2v2"/>',inbox:'<path class="f" d="M4.2 6.3A1.6 1.6 0 0 1 5.7 5h12.6a1.6 1.6 0 0 1 1.5 1.3L21.5 13v5.4a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6V13z"/><path d="M2.5 13H8l1.5 2.6h5L16 13h5.5M12 7.5v4M10.2 9.8 12 11.6l1.8-1.8"/>',edit:'<path class="f" d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z"/><path d="M13.8 7l3.2 3.2M13 20h7"/>',cart:'<path class="f" d="M6.2 6.5h14.3l-1.6 7.2a1.6 1.6 0 0 1-1.6 1.3H8.6a1.6 1.6 0 0 1-1.6-1.3z"/><path d="M2.5 3.5h2.2a1 1 0 0 1 1 .8L7.8 15M10 10.5h7"/><circle cx="9.5" cy="19.3" r="1.5"/><circle cx="17" cy="19.3" r="1.5"/>',food:'<path d="M3.5 3.5v5a1.8 1.8 0 0 0 3.6 0v-5M5.3 3.5V21M19.5 21V3.5c-1.8.9-2.8 3-2.8 6v3.2h2.8"/><circle class="f" cx="11.9" cy="12.5" r="3.6"/><circle cx="11.9" cy="12.5" r="1.5"/>',fuel:'<path class="f" d="M4.5 20.5V5A1.5 1.5 0 0 1 6 3.5h6.5A1.5 1.5 0 0 1 14 5v15.5z"/><path d="M3 20.5h12.5M14 9h1.8a1.7 1.7 0 0 1 1.7 1.7v4.6a1.25 1.25 0 0 0 2.5 0V8.2l-2.6-2.7"/><rect class="fo" x="6.8" y="6" width="4.9" height="3.6" rx=".7"/>',car:'<path class="f" d="M4 12.5l1.6-4.6a2 2 0 0 1 1.9-1.4h9a2 2 0 0 1 1.9 1.4l1.6 4.6v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M5 11h14M6 18.5V20M18 18.5V20"/><circle class="s" cx="7.6" cy="14.6" r="1.1"/><circle class="s" cx="16.4" cy="14.6" r="1.1"/><path d="M10.5 15h3"/>',bolt:'<path class="f" d="M13.2 2.8 5 13.5h6.2l-.6 7.7L19 10.4h-6.3z"/>',heart:'<path class="f" d="M12 20.2S4 15.5 3 10.3A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 3.3C20 15.5 12 20.2 12 20.2z"/><path d="M6.6 12.4h2.5l1.4-2.4 2.2 4.6 1.4-2.2h3.3"/>',book:'<path class="f" d="M12 6.5C10.3 5.2 7.8 4.5 4.5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.2 0 5.7.6 7.5 2 1.8-1.4 4.3-2 7.5-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.8.7-7.5 2z"/><path d="M12 6.5v14"/>',grad:'<path class="f" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6v4.2c1.4 1.3 3.3 2 5.5 2s4.1-.7 5.5-2v-4.2M21.5 9.5v5"/><circle class="s" cx="21.5" cy="15.6" r="1"/>',home:'<path class="fo" d="M5.2 10 12 4.4 18.8 10v10H5.2z"/><path d="M3 11.2 12 4l9 7.2M5.2 9.8V19a1 1 0 0 0 1 1h11.6a1 1 0 0 0 1-1V9.8M10 20v-4.8a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V20"/>',sofa:'<path class="fo" d="M5.5 11.5V8.2A2.2 2.2 0 0 1 7.7 6h8.6a2.2 2.2 0 0 1 2.2 2.2v3.3z"/><path d="M5.5 11V8.2A2.2 2.2 0 0 1 7.7 6h8.6a2.2 2.2 0 0 1 2.2 2.2V11"/><path class="f" d="M3.5 11.8a1.8 1.8 0 0 1 3.5.4v1.3h10v-1.3a1.8 1.8 0 0 1 3.5-.4V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/><path d="M6 18.5V20M18 18.5V20"/>',shirt:'<path class="f" d="M8.5 3.5 12 5.2l3.5-1.7 5 3.2-2.3 3.8-2.2-1v11H8V9.5l-2.2 1-2.3-3.8z"/><path d="M10 4.4a2 2 0 0 0 4 0"/>',star:'<path class="f" d="m12 3.2 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',ticket:'<path class="f" d="M3.5 8A1.5 1.5 0 0 1 5 6.5h14A1.5 1.5 0 0 1 20.5 8v2a2 2 0 0 0 0 4v2a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 16v-2a2 2 0 0 0 0-4z"/><path d="M14.5 7v1.5M14.5 11.2v1.6M14.5 15.5V17"/><path class="fo" d="m9.2 9.6.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.5.8.3-1.7-1.2-1.2 1.7-.2z"/>',card:'<rect class="f" x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 15h3.5M13 15h1.5"/>',dots:'<circle class="f" cx="12" cy="12" r="9"/><circle class="s" cx="7.8" cy="12" r="1.3"/><circle class="s" cx="12" cy="12" r="1.3"/><circle class="s" cx="16.2" cy="12" r="1.3"/>',money:'<rect class="f" x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M2.5 9a3 3 0 0 0 3-3M18.5 6a3 3 0 0 0 3 3M21.5 15a3 3 0 0 0-3 3M5.5 18a3 3 0 0 0-3-3"/>',send:'<path class="f" d="M21.5 2.5 2.9 10.3a.6.6 0 0 0 0 1.1l6.9 3 3 6.9a.6.6 0 0 0 1.1 0z"/><path d="M21.5 2.5 9.8 14.4"/>',brief:'<rect class="f" x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h7.5M13.5 12.5H21"/><rect x="10.5" y="11" width="3" height="3" rx=".6"/>',store:'<path class="f" d="M3.5 9 5 4.5h14L20.5 9a2.83 2.83 0 0 1-5.67 0 2.83 2.83 0 0 1-5.66 0A2.83 2.83 0 0 1 3.5 9z"/><path d="M5 12.2V20h14v-7.8M9.5 20v-4.5h5V20M9.2 4.5 8.7 9M14.8 4.5l.5 4.5"/>',key:'<circle class="f" cx="8" cy="15.5" r="4.5"/><circle cx="8" cy="15.5" r="1.3"/><path d="m11.3 12.2 8.7-8.7M16.5 7l2.5 2.5M14.3 9.2l1.8 1.8"/>',user:'<circle class="f" cx="12" cy="8" r="4"/><path class="f" d="M4.5 20.5a7.5 7.5 0 0 1 15 0z"/>',cal:'<rect class="f" x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.8v3.4M16 2.8v3.4"/><circle class="s" cx="8" cy="13.6" r="1"/><circle class="s" cx="12" cy="13.6" r="1"/><circle class="s" cx="16" cy="13.6" r="1"/><circle class="s" cx="8" cy="17.2" r="1"/><circle class="s" cx="12" cy="17.2" r="1"/>',check:'<path class="b" d="m5 12.5 4.5 4.5L19 7.5"/>',plus:'<path class="b" d="M12 5v14M5 12h14"/>',minus:'<path class="b" d="M5 12h14"/>',bank:'<path class="f" d="M3 9.5 12 4l9 5.5z"/><path d="M5.5 9.5v8M9.8 9.5v8M14.2 9.5v8M18.5 9.5v8M3.5 17.5h17M2.5 20.5h19"/><circle class="s" cx="12" cy="7.3" r=".9"/>',piggy:'<path class="f" d="M19 9.5c1 .7 1.5 1.6 1.5 2.5h1v3h-1.6a7 7 0 0 1-2.4 2.4V20h-3v-1.5h-4V20h-3v-2.8A6.5 6.5 0 0 1 4 12c0-3.6 3.6-6.5 8-6.5 1.5 0 2.9.3 4 .9L18.5 5v4.5z"/><circle class="s" cx="15.6" cy="10.6" r=".9"/><path d="M9.5 8.3h3.5"/>',down:'<path class="b" d="M12 4.5v15M5.5 13 12 19.5 18.5 13"/>',up:'<path class="b" d="M12 19.5v-15M5.5 11 12 4.5 18.5 11"/>',table:'<rect class="f" x="3" y="3.5" width="18" height="17" rx="2.5"/><path class="fo" d="M3 9V6a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6v3z"/><path d="M3 9h18M3 14.5h18M9.5 9v11.5"/>',copy:'<rect class="f" x="8" y="8" width="12.5" height="12.5" rx="2.2"/><path d="M16 8V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2H8"/>',alert:'<path class="f" d="M10.3 4.1a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4"/><circle class="s" cx="12" cy="16.7" r="1.05"/>',info:'<circle class="f" cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle class="s" cx="12" cy="7.9" r="1.05"/>',bulb:'<path class="f" d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v.5h5V16c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3M12 6.5a2.6 2.6 0 0 0-2.6 2.6"/>',pin:'<path class="f" d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',chart:'<rect class="f" x="4" y="11" width="3.6" height="8.5" rx="1"/><rect class="f" x="10.2" y="4.5" width="3.6" height="15" rx="1"/><rect class="f" x="16.4" y="13.5" width="3.6" height="6" rx="1"/><path d="M2.5 21h19"/>',lock:'<rect class="f" x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3M12 16v2"/><circle class="s" cx="12" cy="15" r="1.3"/>',trend:'<path class="fo" d="M3 17l6-6 4 4 8-8v13H3z"/><path d="M3 17l6-6 4 4 8-8M15.5 7H21v5.5"/>',wallet:'<path class="fo" d="M3.5 8.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-14a2 2 0 0 1-2-2z"/><path d="M17 8.5v-3H5.5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-14a2 2 0 0 1-2-2v-11"/><path d="M20.5 12.5h-3a1.5 1.5 0 0 0 0 3h3"/><circle class="s" cx="17.6" cy="14" r=".85"/>',clock:'<circle class="f" cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',spark:'<path class="f" d="M11 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6z"/><path class="f" d="M18.5 14.5c.3 1.7.8 2.2 2.5 2.5-1.7.3-2.2.8-2.5 2.5-.3-1.7-.8-2.2-2.5-2.5 1.7-.3 2.2-.8 2.5-2.5z"/>',repeat:'<path d="M17 3l3 3-3 3M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/>',link:'<path d="M10 14.5a4 4 0 0 0 5.66 0l2.84-2.84a4 4 0 0 0-5.66-5.66L11.5 7.34M14 9.5a4 4 0 0 0-5.66 0L5.5 12.34a4 4 0 0 0 5.66 5.66l1.34-1.34"/>',gear:'<path class="f" d="M10.3 3.5h3.4l.5 2.3 1.6.9 2.2-.8 1.7 2.9-1.7 1.6v1.9l1.7 1.6-1.7 2.9-2.2-.8-1.6.9-.5 2.3h-3.4l-.5-2.3-1.6-.9-2.2.8-1.7-2.9 1.7-1.6v-1.9L4.3 8.8 6 5.9l2.2.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',trash:'<path class="f" d="M5.5 7h13l-1 12.2a1.5 1.5 0 0 1-1.5 1.3H8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M3.5 7h17M9 7V4.8A1.3 1.3 0 0 1 10.3 3.5h3.4A1.3 1.3 0 0 1 15 4.8V7M10 11v6M14 11v6"/>'};IC.cam=IC.camera;IC.users='<circle class="f" cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.6 14.4c2.5-.2 4.3 1.3 4.9 4.1"/>';IC.plane='<path class="f" d="M12 2.6c.9 0 1.5.8 1.5 1.8v5l7 4.3v2l-7-2.2v4.5l2 1.5V21L12 20.1 8.5 21v-1.5l2-1.5v-4.5l-7 2.2v-2l7-4.3v-5c0-1 .6-1.8 1.5-1.8z"/>';IC.mic='<rect class="f" x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.6V21M8.8 21h6.4"/>';IC.calc='<rect class="f" x="5" y="2.5" width="14" height="19" rx="2.6"/><rect x="8" y="5.4" width="8" height="3.6" rx=".9"/><circle class="s" cx="9" cy="12.6" r=".95"/><circle class="s" cx="12" cy="12.6" r=".95"/><circle class="s" cx="15" cy="12.6" r=".95"/><circle class="s" cx="9" cy="16.8" r=".95"/><circle class="s" cx="12" cy="16.8" r=".95"/><circle class="s" cx="15" cy="16.8" r=".95"/>';IC.image='<rect class="f" x="3" y="4.5" width="18" height="15" rx="2.5"/><circle class="s" cx="8.6" cy="9.6" r="1.6"/><path d="m3.6 17.6 5.1-5.1a1.2 1.2 0 0 1 1.7 0l3.4 3.4 2.2-2.2a1.2 1.2 0 0 1 1.7 0l3.6 3.6"/>';IC.shield='<path class="f" d="M12 3 4.5 5.8v5.6c0 4.6 3.1 8.2 7.5 9.6 4.4-1.4 7.5-5 7.5-9.6V5.8z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/>';IC.devices='<rect class="f" x="2.5" y="4.5" width="13" height="10" rx="1.6"/><path d="M6 19h6M9 14.5V19"/><rect class="f" x="15.5" y="9" width="6" height="11" rx="1.4"/><circle class="s" cx="18.5" cy="17.6" r=".7"/>';
 IC.search='<circle class="f" cx="10.5" cy="10.5" r="6.4"/><path class="b" d="m15.4 15.4 4.6 4.6"/>';IC.x='<path class="b" d="M7 7l10 10M17 7 7 17"/>';
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.dots}</svg>`;
 const CMAP={"Transferencias a terceros":["swap","#0891b2"],"Vivienda":["home","#7c5cff"],"Supermercado":["cart","#16a34a"],"Restaurantes y comida":["food","#f97316"],"Combustible":["fuel","#e11d48"],"Transporte":["car","#0ea5e9"],"Servicios (luz, agua, tel.)":["bolt","#ca8a04"],"Salud y farmacia":["heart","#ef4444"],"Educación":["grad","#6366f1"],"Hogar":["sofa","#a16207"],"Ropa y cuidado personal":["shirt","#db2777"],"Entretenimiento":["ticket","#8b5cf6"],"Tarjetas y préstamos":["card","#475569"],"Otros":["dots","#64748b"],"Salario":["money","#16a34a"],"Trabajo independiente":["brief","#0d9488"],"Remesa":["send","#2563eb"],"Negocio":["store","#ea580c"],"Alquiler":["key","#7c3aed"],"Pensión":["user","#0891b2"],"Otros ingresos":["plus","#16a34a"]};
@@ -1520,8 +1561,8 @@ $("dlBancos").innerHTML=BANCOS.map(b=>`<option value="${esc(b)}">`).join("");
 
 // ---------- estado
 const KEY="fin.v2";
-const blank=()=>({items:[],cfg:{},cuentas:[],fuentes:[],escs:[],fijos:[],reglas:[],pend:[],metas:[],deudas:[]});
-const METAS=["cuentas","fuentes","escs","fijos","reglas","pend","metas","deudas"];
+const blank=()=>({items:[],cfg:{},cuentas:[],fuentes:[],escs:[],fijos:[],reglas:[],pend:[],metas:[],deudas:[],bita:[]});
+const METAS=["cuentas","fuentes","escs","fijos","reglas","pend","metas","deudas","bita"];
 let userMail="",R=blank(),D=null,S=R,col=null,uid=null,sample=null,imgOK=false,ready=false,unlocked=false;
 let month=todayStr().slice(0,7),tab="inicio",editing=null,fTipo="gasto",scanAbort=null,draft=null,ob=null,pinBuf="",pinFails=0,pinWait=0,hiddenAt=0;
 const isDemo=()=>S===D;
@@ -1534,7 +1575,7 @@ function saveLocal(){if(col)return;try{localStorage.setItem(KEY,JSON.stringify(R
 const wq={},wb={};
 // Espacio compartido (pareja/familia): ESP es el espacio activo; E su libro. Lo personal (cfg, escenarios, reglas, alertas) nunca se sube al espacio.
 let ESP=null,ESPN="",ESPS=[],E=null,colE=null,unsubE=null,espP=null;
-const SPK=["cuentas","fuentes","fijos","metas","deudas"],PERK=new Set(["cfg","escs","reglas","pend"]);
+const SPK=["cuentas","fuentes","fijos","metas","deudas"],PERK=new Set(["cfg","escs","reglas","pend","bita"]);
 function writeDoc(id,body,pers){
   const sp=!!(ESP&&colE&&!pers&&!PERK.has(id)),c=sp?colE:col;
   if(!c){saveLocal();return}
@@ -1950,6 +1991,7 @@ function umenuHTML(){
   ${share?(ESPS.length?`<div class="msp" role="group" aria-label="Espacio">${chip("","Personal",!ESP,"user")}${ESPS.map(e=>chip(e.id,esc(e.nombre),ESP===e.id,"users")).join("")}<button class="msc add" role="menuitem" data-act="esp" aria-label="Compartir y administrar">${ic("plus")}</button></div>`:mi("esp","users","Compartir con mi pareja o familia")):""}
   <div class="mtg">${tile("cons","check","#10b981","Arqueo")}${tile("zone-me","star","#f59e0b","Metas")}${tile("zone-de","swap","#8b5cf6","Me deben")}${tile("split","users","#0ea5e9","Dividir")}${tile("mon","money","#6366f1","Moneda",S.cfg.viaje?moCode(S.cfg.viaje):"")}${tile("ded","book","#ef4444","Deducibles")}</div>
   ${isDemo()?mi("demo-off","dots","Salir del ejemplo"):""}
+  ${mi("aud","lupa","Modo auditoría")}
   ${mi("ajustes","gear","Ajustes")}
   ${S.cfg.pinHash&&!isDemo()?mi("lock-now","lock","Bloquear ahora"):""}`}
 // ---------- Ajustes (todo lo que antes llenaba el menú)
@@ -2990,7 +3032,7 @@ function spDraw(){const box=$("spP");if(!box)return;const pay=spPayer();
 // ---------- espacios compartidos (pareja o familia)
 const espCK=id=>"mf.c.e."+uid+"."+(id||ESP),espQK=id=>"mf.q.e."+uid+"."+(id||ESP);
 function espBlank(){const e={items:[],cuentas:[],fuentes:[],fijos:[],metas:[],deudas:[]};
-  ["cfg","escs","reglas","pend"].forEach(k=>Object.defineProperty(e,k,{get:()=>R[k],set:v=>{R[k]=v},enumerable:true}));return e}
+  ["cfg","escs","reglas","pend","bita"].forEach(k=>Object.defineProperty(e,k,{get:()=>R[k],set:v=>{R[k]=v},enumerable:true}));return e}
 function applyDocsE(docs){const nx={items:[],cuentas:[],fuentes:[],fijos:[],metas:[],deudas:[]};
   docs.forEach(x=>{const b=x.data();if(!b)return;if(SPK.includes(x.id))nx[x.id]=clone(b.list||[]);else if(b.fecha&&b.id)nx.items.push(clone(b))});
   limpiaIds(nx);(nx.cuentas||[]).forEach(c=>{if(esEfe(c)&&c.tarjetas&&c.tarjetas.length)c.tarjetas=[]});Object.assign(E,nx);if(!isDemo())S=E}
@@ -3570,6 +3612,15 @@ async function obFinish(){
 // ---------- acciones
 const ACT={
   ajustes:()=>{closeUmenu();ajPanel()},
+  aud:()=>{closeUmenu();if(ESP&&!isDemo()){espUse(null);toast("Te pasé a Personal: tus SMS son de tus cuentas")}audAbre()},
+  "aud-reg":id=>audRegistra(id),
+  "aud-ver":id=>{const x=AU().items.find(y=>y.id===id);if(x)ACT[x.tipo==="ajuste"?"aj-item":"edit-item"](id)},
+  "aud-rev":id=>{const A=AU(),b=(A.bita||[]).find(x=>x.id===id),p=(A.pend||[]).find(p=>p.id===id||(p.ids||[]).includes(id))||(b&&(A.pend||[]).find(p=>audPendIgual(p,b)));if(p)openPend(p.id)},
+  "aud-no":id=>audMarca(id,1),"aud-si":id=>audMarca(id,0),
+  "aud-quita":id=>{const A=AU(),L=A.bita||[],i=L.findIndex(b=>b.id===id);if(i<0||L[i].src!=="pegada")return;const b=L.splice(i,1)[0];bitaGuarda();openP(audHTML);
+    toast("SMS quitado de la auditoría","Deshacer",()=>{const B=AU();(B.bita||(B.bita=[])).push(b);bitaGuarda();if(PANR===audHTML)openP(audHTML)})},
+  "aud-pega":()=>{const e=$("audTx"),t=String(e?e.value:AUQ.tx||"").trim();if(t.length<8){toast("Pega el texto del SMS");if(e)e.focus();return}audAgrega(t)},
+  "aud-clip":async()=>{let t="";try{t=(await navigator.clipboard.readText()||"").trim()}catch(e){}if(t.length<8){toast("Primero copia el SMS del banco");return}audAgrega(t)},
   "pan-back":()=>{if(PST.length){closePanel();return}ajPanel()},
   "aj-foto":()=>{closePanel();ACT.foto()},
   "aj-foto-x":()=>{delete S.cfg.foto;saveMeta("cfg");toast("Foto quitada");ajPanel()},
@@ -3918,10 +3969,10 @@ function guardaCola(k,q){if(lsTry(k,q))return true;
   try{Object.keys(localStorage).filter(x=>/^mf\.(c|b)\./.test(x)).forEach(x=>localStorage.removeItem(x))}catch(e){}
   if(lsTry(k,q))return true;if(!MALAV.has("lleno")){MALAV.add("lleno");toast("Tu teléfono no tiene espacio: conéctate a internet para no perder lo que anotas.")}return false}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
-function cacheSave(){if(uid)lsSet(CK(),{items:R.items,cfg:R.cfg,cuentas:R.cuentas,fuentes:R.fuentes,escs:R.escs,fijos:R.fijos,reglas:R.reglas,pend:R.pend,metas:R.metas,deudas:R.deudas})}
+function cacheSave(){if(uid)lsSet(CK(),{items:R.items,cfg:R.cfg,cuentas:R.cuentas,fuentes:R.fuentes,escs:R.escs,fijos:R.fijos,reglas:R.reglas,pend:R.pend,metas:R.metas,deudas:R.deudas,bita:R.bita})}
 // Errores que no se arreglan reintentando: datos inválidos (22…), restricciones (23…, p. ej. el límite de 256 KB) o cuerpo muy grande (413).
 const sinArreglo=r=>r.status===413||/^(22|23|54)/.test(String((r.error&&r.error.code)||""));
-const DOCN={pend:"«Por revisar»",cfg:"tu configuración",cuentas:"tus cuentas",fuentes:"tus ingresos fijos",fijos:"tus pagos fijos",metas:"tus metas",deudas:"tus deudas",reglas:"tus reglas",escs:"tus escenarios"};
+const DOCN={pend:"«Por revisar»",cfg:"tu configuración",cuentas:"tus cuentas",fuentes:"tus ingresos fijos",fijos:"tus pagos fijos",metas:"tus metas",deudas:"tus deudas",reglas:"tus reglas",escs:"tus escenarios",bita:"tu bitácora de SMS"};
 var MALAV=new Set();
 function guardadoMalo(ids){const t="No se pudo guardar "+ids.map(k=>DOCN[k]||"un movimiento").filter((x,i,a)=>a.indexOf(x)===i).join(" ni ")+": es demasiado grande. Lo demás sí se guardó.";
   setStatus(t);const k=ids.join(",");if(!MALAV.has(k)){MALAV.add(k);toast(t)}}
@@ -4211,7 +4262,7 @@ function trfDeItem(x,p,D){const sal=x.tipo==="gasto",A=D.cuentas.find(c=>c.id===
   toast(`Era una transferencia: ${A.nombre||A.banco} → ${B.nombre||B.banco} · ${fmt(m)}`,"Deshacer",()=>{quita(l1.id);quita(l2.id);D.items.push(x);if(!isDemo())writeDoc(x.id,x,pers);(D.pend||(D.pend=[])).push(p);saveMeta("pend");render()});
   return l1}
 // repasa toda la lista: une repetidas y quita las que ya están anotadas
-function pendLimpiar(D,cf){D=D||S;const L=(D.pend||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),n0=L.length;D.pend=[];L.forEach(p=>{const q=pendAdd(p,D);if(q.conf&&cf)cf.push(q)});if(D===S)S.pend=D.pend;return n0-D.pend.length}
+function pendLimpiar(D,cf){D=D||S;const L=(D.pend||[]).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),n0=L.length;D.pend=[];L.forEach(p=>{if(p.aud){D.pend.push(p);return}const q=pendAdd(p,D);if(q.conf&&cf)cf.push(q)});if(D===S)S.pend=D.pend;return n0-D.pend.length}
 // pago esperado ya aplicado que se parece a la alerta (mismo sentido y cuenta, ±3 días, hasta 25 % de diferencia)
 // ---------- Pagos fijos e ingresos fijos que llegaron por alerta del banco (o que anotaste aparte)
 // ¿Este movimiento o alerta puede ser ese cobro? Mismo tipo, misma cuenta, hasta 3 días del cobro y el mismo monto;
@@ -4243,11 +4294,11 @@ async function pullInbox(){
   if(!sb||!uid||isDemo())return;if(pulling){pullOtra=true;return}pulling=true;
   try{const {data,error}=await sb.from("inbox").select("id,source,text,created_at").eq("user_id",uid).order("id").limit(200);
     {const z=new Date().getTimezoneOffset();if(R.cfg.tzo!==z){R.cfg.tzo=z;saveMeta("cfg")}}
-    const cf=[];if(!error&&data&&data.length){let ok=0,uni=0,conv=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{try{
+    const cf=[];if(!error&&data&&data.length){let ok=0,uni=0,conv=0,nb=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{try{
       if(r.source==="siri"){if(!R.cfg.alertOk.siri){R.cfg.alertOk.siri=todayStr();ok++}const it=siriItem(r);if(it&&!sv.some(x=>x.id===it.id))sv.push(it);return}
-      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.conf)cf.push(q);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}}
+      const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;try{if(bitaSms(r))nb++}catch(e){}if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.conf)cf.push(q);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}}
       catch(e){if(!R.pend.some(x=>x.id==="p"+r.id)){const p={id:"p"+r.id,raw:rawCorto(r.text),source:["gmail","sms","correo","siri"].includes(r.source)?r.source:"pegada",monto:null,comercio:"Alerta que no se pudo leer",fecha:todayStr(),tipo:"gasto",cuenta:"",cat:"",ts:Date.parse(r.created_at||"")||Date.now()};R.pend.push(p);fin.set(p.id,p)}}});
-      const F=[...fin.values()].filter(t=>R.pend.includes(t)),add=F.length;
+      if(nb)bitaGuarda();const F=[...fin.values()].filter(t=>R.pend.includes(t)),add=F.length;
       if(ok){saveMeta("cfg");if(!add&&!sv.length)toast("¡Alertas conectadas!")}
       if(add||uni||conv)saveMeta("pend");if(add&&!conv)toast(add===1?movTx(F[0])+(esperaPar(F[0])?" · buscando la otra parte…":" · por revisar"):add+" movimientos nuevos por revisar");
       if(sv.length){sv.forEach(it=>{R.items.push(it);writeDoc(it.id,it,1)});render();const t=sv[sv.length-1];
@@ -4297,6 +4348,184 @@ function pendDiscard(id){const p=S.pend.find(x=>x.id===id);if(!p)return;
   <div class="pdxw">${ic("alert")}<span><b>${esc(p.comercio||(p.tipo==="ingreso"?"Ingreso a tu cuenta":"Comercio sin leer"))}</b>${p.monto!=null?fmt(p.monto)+" · ":""}${dShort(p.fecha)}</span></div>
   <p class="note">No se guardará como movimiento y <b>no se puede deshacer</b>.</p>
   <div class="g2"><button class="btn full" data-act="close">Cancelar</button><button class="btn danger full" data-act="pend-x-ok" data-id="${esc(id)}">${ic("trash")}Descartar</button></div>`)}
+// ---------- Modo auditoría: los SMS del banco contra lo registrado
+// Cada SMS del banco que llega se guarda en una bitácora («bita»: personal, nunca se sube a un espacio compartido; con tope de tamaño).
+// La auditoría busca, SMS por SMS, su movimiento en la app (misma cuenta, sentido y monto; fecha a ±2 días; uno a uno) y muestra lo que
+// falta, lo que tiene otro monto y lo que viene de tarjetas o cuentas que no están en la app. Solo lee: lo registrado no cambia
+// (salvo que tú toques «Registrar», que abre la alerta como siempre para que la guardes).
+const BITAMAX=150000,BITADIAS=400,AUDD=2,AU=()=>isDemo()?D:R;
+const hashTx=t=>{let h=2166136261;const s=norm(t);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+function bitaEnt(text,src,id,ts,fb){const raw=rawCorto(text,400),p=parseAlerta(raw,todayStr()),e={id,ts:ts||Date.now(),src,hx:hashTx(raw)};
+  const f=p.fecha||fb||"";if(f)e.f=f;if(!p.fecha)e.sf=1;if(p.hora)e.h=p.hora;if(p.monto!=null)e.m=p.monto;e.t=p.tipo==="ingreso"?"i":"g";if(p.clase)e.k=p.clase;
+  if(p.ult4)e.u=p.ult4;if(p.nums&&p.nums.length)e.ns=p.nums.slice(0,4);const co=String(p.comercio||"").replace(/\s+/g," ").trim().slice(0,60);if(co)e.co=co;
+  if(p.saldo!=null)e.s=p.saldo;if(p.ref)e.r=String(p.ref).slice(0,24);e.raw=raw;return e}
+// SMS que llega a la bandeja → bitácora (el mismo SMS reenviado dos veces en segundos es uno solo)
+function bitaSms(r){if(!r||r.source!=="sms")return false;const L=R.bita||(R.bita=[]),id="p"+r.id;if(L.some(b=>b.id===id))return false;
+  const ts=Date.parse(r.created_at||"")||Date.now(),e=bitaEnt(r.text,"sms",id,ts,diaDe(ts));
+  if(L.some(b=>b.hx===e.hx&&Math.abs((b.ts||0)-ts)<=10e3))return false;L.push(e);return true}
+// La base acepta hasta 256 KB por documento: primero pierden su texto los SMS de hace más de 60 días, luego se recorta el de todos
+// (los más viejos primero), luego se les quita, y al final se sueltan los más viejos. Los datos para auditar (monto, fecha, cuenta) quedan.
+function bitaCabe(L){if(!Array.isArray(L))return [];const lim=Date.now()-BITADIAS*864e5,v60=Date.now()-60*864e5;L=L.filter(b=>b&&typeof b==="object"&&(b.ts||0)>=lim);
+  const len=()=>JSON.stringify(L).length;if(len()<=BITAMAX)return L;const o=L.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+  for(const [k,solo] of [[0,1],[160,0],[0,0]]){let n=len();for(const b of o){if(n<=BITAMAX)return L;if(solo&&(b.ts||0)>=v60)break;const r=b.raw||"";if(r.length>k){n-=JSON.stringify(r).length-(k?JSON.stringify(r.slice(0,k)).length:-7);if(k)b.raw=r.slice(0,k);else delete b.raw}}}
+  let n=len();const fuera=new Set();for(const b of o){if(n<=BITAMAX)break;fuera.add(b);n-=JSON.stringify(b).length+1}return L.filter(b=>!fuera.has(b))}
+function bitaGuarda(){const A=AU();A.bita=bitaCabe(A.bita);if(A===R)writeDoc("bita",{list:R.bita},1)}
+// lo que ya estaba en «Por revisar» antes de que existiera la bitácora
+function bitaSemilla(){const A=AU(),L=A.bita||(A.bita=[]);let n=0;for(const p of A.pend||[]){if(p.source!=="sms"||!p.raw||L.some(b=>b.id===p.id))continue;
+  L.push(bitaEnt(String(p.raw).split("\n\n— También llegó por ")[0],"sms",p.id,p.ts||Date.now(),p.fecha));n++}if(n)bitaGuarda();return n}
+// texto pegado → un trozo por SMS: separados por línea en blanco, uno por línea si cada uno trae su monto, o donde se repite el encabezado del banco
+const audMonto=l=>/(?:us\s?\$|usd|\$)\s*\d/i.test(String(l).replace(/(saldo|disponible|l[ií]mite)[^$\n]{0,30}?(?:us\s?\$|usd|\$)\s*[\d.,]+/gi,""));
+function audTrozos(t){const out=[],w2=l=>norm(l).split(" ").slice(0,2).join(" ");
+  const cab=s=>{const m=s.match(/^\s*([A-Za-zÁÉÍÓÚÑáéíóúñ]+\s+[A-Za-zÁÉÍÓÚÑáéíóúñ]+)/);if(!m||m[1].length<6)return [s];
+    const P=s.split(new RegExp("(?="+m[1].replace(/\s+/g,"\\s+")+")","g")).map(x=>x.trim()).filter(Boolean);return P.length>1&&P.every(audMonto)?P:[s]};
+  for(const blk of String(t||"").replace(/\r/g,"").split(/\n[ \t]*\n+/)){let cur=[];const fin=()=>{if(cur.length)out.push(...cab(cur.join("\n")));cur=[]};
+    for(const l of blk.split("\n").map(x=>x.trim()).filter(Boolean)){if(cur.length&&cur.some(audMonto)&&(audMonto(l)||cur.length>1&&w2(l)&&w2(l)===w2(cur[0])))fin();cur.push(l)}fin()}
+  return out.filter(x=>x.length>=8)}
+// SMS de días anteriores: uno igual a uno que ya está (mismo texto, o mismo monto, día, hora y cuenta) no se repite; si en lo pegado viene dos veces, son dos
+const audFir=b=>b.h&&b.m!=null&&b.f?[b.m,b.f,b.h,b.u||"",b.t].join("|"):"x"+b.hx,audIgual=(b,e)=>b.hx===e.hx||audFir(b)===audFir(e);
+function audPega(txt,fb){const A=AU(),L=A.bita||(A.bita=[]),cnt={},r={n:0,ya:0,no:0,sf:0,ult:null,min:"",max:"",ids:[]};
+  for(const s of audTrozos(txt)){if(sinDinero(s)){r.no++;continue}const e=bitaEnt(s,"pegada","",Date.now(),fb||todayStr());if(e.m==null){r.no++;continue}
+    const fe=audFir(e),k=cnt[fe]=(cnt[fe]||0)+1;if(L.filter(b=>audIgual(b,e)).length>=k){r.ya++;continue}
+    let id="t"+e.hx,i=1;while(L.some(b=>b.id===id))id="t"+e.hx+"-"+i++;e.id=id;L.push(e);r.n++;r.ult=e;r.ids.push(id);if(e.sf)r.sf++;
+    if(e.f&&(!r.min||e.f<r.min))r.min=e.f;if(e.f&&e.f>r.max)r.max=e.f}
+  if(r.n)bitaGuarda();return r}
+const audBy=(A,d)=>d?A.cuentas.find(c=>c.num===d||(c.tarjetas||[]).some(t=>t.d===d))||null:null;
+const audCtas=A=>A.cuentas.filter(c=>!esEfe(c));
+// qué cuenta mueve el SMS y en qué sentido (entre tus cuentas: sale de una y entra a la otra)
+function audPatas(A,b){const c=audBy(A,b.u),own=(b.ns||[]).map(d=>audBy(A,d)).filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
+  if((b.k==="trf"||b.k==="recibida")&&own.length>=2)return [{c:own[0],sg:-1},{c:own[1],sg:1}];
+  if(b.k==="pagotc"){const tc=own.find(isTC)||(c&&isTC(c)?c:null),bk=own.find(x=>!isTC(x))||(c&&!isTC(c)?c:null),P=[];if(bk)P.push({c:bk,sg:-1});if(tc)P.push({c:tc,sg:1});if(P.length)return P}
+  return [{c,sg:b.t==="i"?1:-1}]}
+const audRech=t=>/\b(rechazad|denegad|declinad|no fue aprobad|no aprobad|no autorizad|no se pudo (realizar|procesar|completar)|fallid|no exitos|fondos insuficientes|saldo insuficiente)/.test(norm(t||""));
+const audOrd=(a,b)=>(a.f||"").localeCompare(b.f||"")||(a.h||"").localeCompare(b.h||"")||(a.ts||0)-(b.ts||0);
+const audPendIgual=(p,b)=>p.monto!=null&&b.m!=null&&Math.abs(num(p.monto)-num(b.m))<=.005&&!!p.fecha&&!!b.f&&diasEntre(p.fecha,b.f)<=AUDD&&(p.tipo==="trf"||(p.tipo==="ingreso")===(b.t==="i"));
+// el segundo SMS que manda el banco de un mismo movimiento: mismo monto, día y minuto (±3), otro tipo de mensaje
+const audGemelo=(o,b)=>o.m===b.m&&o.f===b.f&&hMin(o.h)!=null&&hMin(b.h)!=null&&Math.abs(hMin(o.h)-hMin(b.h))<=3&&tplDe(o.raw||"")!==tplDe(b.raw||"")&&o.t===b.t;
+function audita(q){const A=AU(),L=(A.bita||[]).slice().sort(audOrd),its=A.items,P=new Map(L.map(b=>[b,audPatas(A,b)])),ini={};
+  for(const b of L)for(const l of P.get(b))if(l.c&&b.f&&(!ini[l.c.id]||b.f<ini[l.c.id]))ini[l.c.id]=b.f;
+  const enC=b=>{const p=P.get(b);return !q.c||p.some(l=>l.c&&l.c.id===q.c)||p.every(l=>!l.c)};
+  const V=L.filter(b=>(!b.f||b.f>=q.d&&b.f<=q.h)&&enC(b));
+  const dia=new Map(),rid=new Map(),trf=new Map(),put=(m,k,x)=>{const a=m.get(k);if(a)a.push(x);else m.set(k,[x])};
+  for(const x of its){if(x.fecha)put(dia,x.fecha,x);for(const r of x.rids||[])put(rid,r,x);if(x.trf)put(trf,x.trf,x)}
+  const ids=new Set(L.map(b=>b.id)),ctaDe=id=>A.cuentas.find(c=>c.id===id),pares=[],vale=b=>!(b.ok||b.m==null||audRech(b.raw));
+  for(const b of V){if(!vale(b))continue;const legs=P.get(b),hb=hMin(b.h);
+    for(const x of rid.get(b.id)||[])pares.push({b,x,s:-1e9+(Math.abs(num(x.monto)-num(b.m))>.005?1:0)});
+    if(!b.f)continue;
+    for(let k=-AUDD;k<=AUDD;k++)for(const x of dia.get(addD(b.f,k))||[]){
+      if(x.monto==null||(x.rids||[]).some(r=>ids.has(r)))continue; // ese movimiento ya es de otro SMS de la bitácora (o de este: va arriba)
+      legs.forEach((l,li)=>{if(sgn(x)!==l.sg||!casiMonto(x,{monto:b.m}))return;if(l.c?x.cuenta!==l.c.id:esEfe(ctaDe(x.cuenta)))return;
+        const hx=hMin(x.hora),dh=hx!=null&&hb!=null?Math.abs(hx-hb):360;
+        pares.push({b,x,s:Math.abs(k)*1e3+Math.min(dh,720)+Math.abs(num(x.monto)-num(b.m))*100+li*50-(b.r&&x.ref===b.r?800:0)})})}}
+  pares.sort((a,b)=>a.s-b.s);const asg=new Map(),usa=new Map();
+  for(const p of pares){if(asg.has(p.b)||usa.has(p.x))continue;asg.set(p.b,p.x);usa.set(p.x,p.b)}
+  const pend=A.pend||[],rows=[];
+  for(const b of V){const x=asg.get(b)||null;let st;
+    if(b.ok)st="no";else if(audRech(b.raw))st="rech";else if(b.m==null)st="leer";
+    else if(x)st=Math.abs(num(x.monto)-num(b.m))>.005?"dif":"ok";
+    else{const y=(rid.get(b.id)||[]).find(z=>usa.has(z)),o=y&&usa.get(y);
+      if(o)st=tplDe(o.raw||"")===tplDe(b.raw||"")?"rep":"par";
+      else if(pend.some(p=>p.id===b.id||(p.ids||[]).includes(b.id)||audPendIgual(p,b)))st="rev";
+      else if(V.some(o=>o!==b&&o.hx===b.hx&&vale(o)&&(asg.has(o)||audOrd(o,b)<0)))st="rep";
+      else if(V.some(o=>o!==b&&asg.has(o)&&audGemelo(o,b)))st="par";
+      else st="falta"}
+    rows.push({b,x,st,legs:P.get(b),unk:b.u&&!audBy(A,b.u)?b.u:""})}
+  // lo que hay en la app de esas cuentas y fechas sin ningún SMS (desde el primer SMS de cada cuenta)
+  const cub=new Set(usa.keys());for(const b of L)for(const x of rid.get(b.id)||[])cub.add(x);
+  for(const x of [...cub])if(x.trf)for(const y of trf.get(x.trf)||[])cub.add(y);
+  const cs=new Set();V.forEach(b=>P.get(b).forEach(l=>{if(l.c)cs.add(l.c.id)}));
+  const sin=its.filter(x=>x.fecha&&x.fecha>=q.d&&x.fecha<=q.h&&x.cuenta&&(q.c?x.cuenta===q.c:cs.has(x.cuenta))&&ini[x.cuenta]&&x.fecha>=ini[x.cuenta]&&!cub.has(x)&&!esEfe(ctaDe(x.cuenta))).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
+  // cuánto cambia el saldo: lo que dice el banco contra lo que tiene la app (+: la app tiene de más)
+  const enQ=id=>!q.c||id===q.c,ef=r=>r.legs.length>1&&!q.c?0:r.legs.reduce((t,l)=>t+((l.c?enQ(l.c.id):!q.c)?l.sg*num(r.b.m):0),0);
+  const T={n:0,ok:0,falta:0,dif:0,rev:0,rep:0,leer:0,delta:0};
+  for(const r of rows){if(r.st==="no"||r.st==="rech")continue;T.n++;if(r.st==="ok"||r.st==="par")T.ok++;else T[r.st]++;
+    if(r.st==="falta"||r.st==="rev")r.d=-ef(r);else if(r.st==="dif")r.d=r.legs.length>1&&!q.c||!enQ(r.x.cuenta)?0:(num(r.x.monto)-num(r.b.m))*sgn(r.x);else r.d=0;
+    T.delta+=r.d}
+  T.delta=Math.round(T.delta*100)/100;
+  return {rows,sin,T,V,P,ini}}
+// el saldo que trae el SMS contra el de la app al final de ese día
+function audSaldo(A,c,V,P){if(!c||esEfe(c)||isTC(c))return [];const M=new Map();
+  for(const b of V){const p=P.get(b);if(b.s==null||!b.f||p.length!==1||p[0].c!==c||b.f<(c.fecha||"")||b.ok||audRech(b.raw))continue;const o=M.get(b.f);if(!o||audOrd(o,b)<0)M.set(b.f,b)}
+  return [...M.values()].sort(audOrd).map(b=>{const app=num(c.saldo)+A.items.filter(x=>x.cuenta===c.id&&(c.ts?(x.ts||0)>c.ts:x.fecha>=(c.fecha||""))&&x.fecha<=b.f).reduce((t,x)=>t+sgn(x)*num(x.monto),0);
+    return {f:b.f,banco:b.s,app,d:Math.round((app-b.s)*100)/100}})}
+// mientras no elijas: la cuenta es la única con SMS (o todas) y el período va desde la fecha del saldo de la cuenta hasta hoy (máximo 90 días)
+let AUQ={c:"",cu:false,d:"",h:"",du:false,b:"",tx:"",f:"",g:{},r:"",_d:0,_app:null};
+function audDef(A){const C=audCtas(A),hoy=todayStr();
+  if(!AUQ.cu){const n=new Set();(A.bita||[]).forEach(b=>audPatas(A,b).forEach(l=>{if(l.c)n.add(l.c.id)}));AUQ.c=n.size===1?[...n][0]:""}
+  if(AUQ.c&&!C.some(c=>c.id===AUQ.c))AUQ.c="";
+  if(!AUQ.du||!AUQ.d||!AUQ.h){const c=C.find(x=>x.id===AUQ.c),fs=(c?[c.fecha]:C.map(x=>x.fecha)).filter(Boolean).sort(),lim=addD(hoy,-90);let d=fs[0]||lim;if(d<lim)d=lim;if(d>hoy)d=hoy;AUQ.d=d;AUQ.h=hoy;AUQ.du=false}}
+const AUG={falta:["Sin registrar","alert","#dc2626"],dif:["Con otro monto","edit","#d97706"],rev:["En «Por revisar»","inbox","#2563eb"],rep:["¿Repetidos?","copy","#7c3aed"],leer:["No se pudo leer","info","#64748b"],
+  ok:["Registrados","check","#16a34a"],par:["Registrados","link","#16a34a"],no:["No son movimientos","minus","#94a3b8"],rech:["No son movimientos","minus","#94a3b8"]};
+const AUN={falta:"No está en la app.",rev:"Está en «Por revisar»: apruébalo para que cuente en tu saldo.",rep:"Mismo texto que otro SMS: puede ser el mismo aviso dos veces. Si fueron dos movimientos, regístralo.",
+  leer:"No encontré el monto en el texto.",par:"El banco mandó dos SMS de este movimiento.",no:"Marcaste que no es un movimiento.",rech:"El banco dice que no se aprobó: no es un gasto."};
+function audRow(r){const b=r.b,x=r.x,tr=r.legs.length>1,ing=!tr&&b.t==="i",[,icn,col]=AUG[r.st];
+  const nom=b.co||(tr?"Entre tus cuentas":ing?"Depósito":"Débito"),sub=[dShort(b.f)+(b.h?" · "+b.h:""),b.u?"···"+b.u:"",b.src==="pegada"?"pegado":""].filter(Boolean).join(" · ");
+  const nt=x?`En la app: <b>${esc(x.lugar||(x.tipo==="ajuste"?"Ajuste":"Sin nombre"))}</b> · ${fmt(num(x.monto))} · ${dShort(x.fecha)}`:esc(AUN[r.st]||"");
+  const bt=[];if(/^(falta|rep|leer)$/.test(r.st))bt.push(`<button class="btn solid full" data-act="aud-reg" data-id="${esc(b.id)}">${ic("plus")}Registrar</button>`,`<button class="btn full" data-act="aud-no" data-id="${esc(b.id)}">No es movimiento</button>`);
+  if(x)bt.push(`<button class="btn full" data-act="aud-ver" data-id="${esc(x.id)}">${ic("edit")}Ver movimiento</button>`);
+  if(r.st==="rev")bt.push(`<button class="btn solid full" data-act="aud-rev" data-id="${esc(b.id)}">${ic("edit")}Revisar</button>`);
+  if(r.st==="no")bt.push(`<button class="btn full" data-act="aud-si" data-id="${esc(b.id)}">Sí es movimiento</button>`);
+  return `<details class="aur" data-aur="${esc(b.id)}" data-st="${r.st}"${AUQ.r===b.id?" open":""}><summary>${bubI(icn,col,"sm")}<span class="tx"><b>${esc(nom)}</b><span>${esc(sub)}</span></span><span class="am${ing?" pos":""}">${b.m==null?"¿monto?":(tr?"":ing?"+":"−")+fmt(b.m)}${r.st==="dif"&&x?`<small>app ${fmt(num(x.monto))}</small>`:""}</span></summary>
+  <div class="aux">${r.unk?`<p class="audw">${ic("card")}La tarjeta o cuenta ···${esc(r.unk)} no está en tus cuentas.</p>`:""}${nt?`<p>${nt}</p>`:""}${b.raw?`<pre>${esc(b.raw)}</pre>`:""}${bt.length?`<div class="${bt.length>1?"g2":""}">${bt.join("")}</div>`:""}${b.src==="pegada"?`<button class="lnk audq" data-act="aud-quita" data-id="${esc(b.id)}">Quitar este SMS pegado</button>`:""}</div></details>`}
+function audGrupo(k,rows,abre,nota){if(!rows.length)return "";const t=AUG[k][0],h=rows.map(audRow).join("");
+  return abre?`<h4 class="augh" data-augh="${k}"><span>${esc(t)}</span><em>${rows.length}</em></h4>${nota?`<p class="audn">${nota}</p>`:""}<div class="aul">${h}</div>`
+    :`<details class="audg" data-audg="${k}"${AUQ.g[k]?" open":""}><summary><span>${esc(t)}</span><em>${rows.length}</em></summary><div class="aul">${h}</div></details>`}
+function audGapTx(){if(AUQ._app==null||AUQ.b===""||AUQ.b==null)return "";const g=Math.round((AUQ._app-num(AUQ.b))*100)/100,rest=Math.round((g-AUQ._d)*100)/100;
+  if(Math.abs(g)<=.005)return `${ic("check")}La app cuadra con el banco.`;
+  return `La app tiene <b class="neg">${fmt(Math.abs(g))} de ${g>0?"más":"menos"}</b> que el banco. `+(Math.abs(rest)<=.01?`${ic("check")}Los SMS lo explican.`:`Sin explicar: <b>${fmt(Math.abs(rest))}</b>.`)}
+function audRes(A,q){const L=A.bita||[];AUQ._app=null;AUQ._d=0;
+  if(!L.length)return `<div class="audv">${ic("inbox")}<p><b>Aún no hay SMS guardados.</b> Desde ahora se guarda cada SMS del banco que llegue. Para revisar días anteriores, pégalos abajo.</p></div>`;
+  const r=audita(q),T=r.T,G=k=>r.rows.filter(x=>x.st===k),c=q.c?A.cuentas.find(x=>x.id===q.c):null;
+  const sinH=r.sin.length?`<details class="audg" data-audg="sin"${AUQ.g.sin?" open":""}><summary><span>En la app sin SMS</span><em>${r.sin.length}</em></summary><p class="audn">Puede ser normal: el banco no manda SMS de todo. Revisa que no haya repetidos.</p><ul class="list">${r.sin.map(row).join("")}</ul></details>`:"";
+  if(!r.rows.length)return `<div class="audv">${ic("info")}<p>No hay SMS en estas fechas${q.c?" de esta cuenta":""}.</p></div>`+sinH;
+  AUQ._d=T.delta;
+  const cel=(cls,n,t)=>`<span class="${n?cls:""}"><b>${n}</b>${t}</span>`;
+  let h=`<div class="audk"><div class="audkt"><b>${T.n} SMS</b><span>${dShort(q.d)} – ${dShort(q.h)}</span></div><div class="audkg">${cel("ok",T.ok,"registrados")}${cel("bad",T.falta,"sin registrar")}${cel("warn",T.dif,"con otro monto")}${cel("warn",T.rev,"por revisar")}</div>`;
+  h+=Math.abs(T.delta)>.005?`<p class="audd">Por estos SMS, la app tiene <b class="neg">${fmt(Math.abs(T.delta))} de ${T.delta>0?"más":"menos"}</b>${q.c?"":" en tus cuentas"}.</p>`:T.falta+T.dif+T.rev?"":`<p class="audd ok">${ic("check")}Todo lo de los SMS está registrado.</p>`;
+  if(c&&!isTC(c)){AUQ._app=ctaSaldo0(c,A);h+=`<div class="audb"><span>Saldo en la app<b>${fmt(AUQ._app)}</b></span><label>Saldo en el banco<input id="audB" data-money value="${esc(AUQ.b||"")}"></label></div><p class="audg2" id="audG">${audGapTx()}</p>`}
+  h+=`</div>`;
+  const sal=c?audSaldo(A,c,r.V,r.P):[];
+  if(sal.length){const u=sal[sal.length-1];let k=-1;for(let i=sal.length-1;i>=0;i--)if(Math.abs(sal[i].d)<=.005){k=i;break}const ap=sal.slice(k+1).find(p=>Math.abs(p.d)>.005);
+    h+=`<div class="auds"><b>Saldo según los SMS</b><span>${dShort(u.f)}: banco ${fmt(u.banco)} · app ${fmt(u.app)}${Math.abs(u.d)>.005?` · <em class="neg">${u.d>0?"+":"−"}${fmt(Math.abs(u.d))}</em>`:" · cuadra"}</span>${ap&&Math.abs(u.d)>.005?`<span>${k>=0?`La diferencia aparece entre el ${dShort(sal[k].f)} y el ${dShort(ap.f)}.`:`Ya había diferencia el ${dShort(ap.f)}.`}</span>`:""}</div>`}
+  const U={};r.rows.forEach(x=>{if(x.unk&&x.st!=="no"&&x.st!=="rech")U[x.unk]=(U[x.unk]||0)+1});const uk=Object.keys(U);
+  if(uk.length)h+=`<div class="audu">${ic("alert")}<span><b>De tarjetas o cuentas que no están en la app:</b> ${uk.map(k=>"···"+esc(k)+(U[k]>1?" ("+U[k]+")":"")).join(" · ")}. Si no las reconoces, llama a tu banco.</span></div>`;
+  h+=audGrupo("falta",G("falta"),1,"Si no reconoces alguno, llama a tu banco.")+audGrupo("dif",G("dif"),1)+audGrupo("rev",G("rev"),1)+audGrupo("rep",G("rep"),1)+audGrupo("leer",G("leer"),1);
+  h+=audGrupo("ok",r.rows.filter(x=>x.st==="ok"||x.st==="par"),0)+audGrupo("no",r.rows.filter(x=>x.st==="no"||x.st==="rech"),0)+sinH;
+  return h}
+function audPegaHTML(L){const f0=L.reduce((m,b)=>b.f&&(!m||b.f<m)?b.f:m,"");
+  return `<details class="audg audp" data-audg="peg"${!L.length||AUQ.g.peg?" open":""}><summary><span>${ic("copy")}Pegar SMS de días anteriores</span></summary>
+  <p class="audn">Copia el SMS en Mensajes y toca <b>Pegar</b>. También puedes pegar varios aquí.</p>
+  <textarea class="ta" id="audTx" placeholder="Ej. Banco Cuscatlán. Compra por USD 12.50 en SUPER SELECTOS…">${esc(AUQ.tx)}</textarea>
+  <label class="f">Si el SMS no trae fecha<input id="audF" data-date value="${esc(AUQ.f||todayStr())}"></label>
+  <div class="g2"><button class="btn full" data-act="aud-clip">${ic("copy")}Pegar</button><button class="btn solid full" data-act="aud-pega">${ic("plus")}Agregar</button></div></details>
+  ${L.length?`<p class="audi">Bitácora: ${L.length} SMS desde el ${dShort(f0)}</p>`:""}`}
+function audHTML(){const A=AU();audDef(A);const C=audCtas(A),q={c:AUQ.c,d:AUQ.d,h:AUQ.h};
+  return `<h3>Modo auditoría</h3><div class="aud"><p class="note" style="margin-top:-6px">Compara los SMS del banco con lo que tienes registrado.</p>
+  <label class="f">Cuenta<select id="audC"><option value="">Todas las cuentas</option>${C.map(c=>`<option value="${esc(c.id)}"${c.id===q.c?" selected":""}>${esc(ctaLabel(c))}</option>`).join("")}</select></label>
+  <div class="g2"><label class="f">Desde<input id="audD" data-date value="${esc(q.d)}"></label><label class="f">Hasta<input id="audH" data-date value="${esc(q.h)}"></label></div>
+  <div id="audRes">${audRes(A,q)}</div>${audPegaHTML(A.bita||[])}</div>`}
+function audAbre(){bitaSemilla();openP(audHTML)}
+function audAgrega(t){const r=audPega(t,AUQ.f||todayStr());
+  if(!r.n){toast(r.ya?"Ese SMS ya estaba en la auditoría":"No encontré un monto en ese texto");return false}
+  const A=AU(),e=r.ult;audDef(A);if(r.min&&r.min<AUQ.d){AUQ.d=r.min;AUQ.du=true}if(r.max&&r.max>AUQ.h){AUQ.h=r.max;AUQ.du=true}
+  if(AUQ.cu&&AUQ.c&&r.ids.some(id=>{const b=(A.bita||[]).find(x=>x.id===id),p=b?audPatas(A,b):[];return !p.some(l=>l.c&&l.c.id===AUQ.c)&&p.some(l=>l.c)}))AUQ.c="";
+  AUQ.r=r.n===1?e.id:"";AUQ.tx="";if(PANR===audHTML||$("panel").hidden)openP(audHTML);
+  toast(r.n===1?`SMS agregado: ${e.co||"movimiento"} · ${fmt(e.m)} · ${dShort(e.f)}`:`${r.n} SMS agregados`+(r.ya?` · ${r.ya} ya estaban`:"")+(r.sf?` · ${r.sf} sin fecha: usé el ${dShort(AUQ.f||todayStr())}`:""));return true}
+// «Registrar»: abre el SMS como alerta (la misma hoja de siempre). Sin saldo: un SMS viejo no debe cambiar el saldo de la cuenta.
+function audRegistra(id){const A=AU(),b=(A.bita||[]).find(x=>x.id===id);if(!b)return;if(A!==R){toast("En el ejemplo no se registra");return}
+  let p=(R.pend||[]).find(x=>x.id===b.id||(x.ids||[]).includes(b.id));
+  if(!p){p=makePend(b.raw||"",b.src==="pegada"?"pegada":"sms",null);
+    if(!b.raw){const L=audPatas(R,b),tr=L.length>1&&L[0].c&&L[1].c;Object.assign(p,{monto:b.m,fecha:b.f||todayStr(),hora:b.h||"",ult4:b.u||"",comercio:b.co||"",ref:b.r||"",tipo:tr?"trf":b.t==="i"?"ingreso":"gasto",
+      cuenta:L[0].c?L[0].c.id:"",cuenta2:tr?L[1].c.id:"",alc:L[0].c?L[0].c.id:"",cat:tr?"":b.t==="i"?"Otros ingresos":catFor(b.co)||"",raw:"(El texto de este SMS ya no está guardado.)"})}
+    Object.assign(p,{id:b.id,ts:b.ts||Date.now(),saldo:null,aud:1});if(b.f)p.fecha=b.f;p.lg=[lgKey(p)];(R.pend||(R.pend=[])).push(p);saveMeta("pend")}
+  openPend(p.id)}
+function audMarca(id,v){const A=AU(),b=(A.bita||[]).find(x=>x.id===id);if(!b)return;if(v)b.ok=1;else delete b.ok;AUQ.r=id;bitaGuarda();openP(audHTML)}
+document.addEventListener("change",e=>{const t=e.target,k=t&&t.id;if(!/^aud[CDHF]$/.test(k||""))return;
+  if(k==="audF"){AUQ.f=t.value||"";return}
+  if(k==="audC"){AUQ.c=t.value;AUQ.cu=true;AUQ.du=false;AUQ.b=""}else if(t.value){if(k==="audD")AUQ.d=t.value;else AUQ.h=t.value;AUQ.du=true}else return;
+  if(AUQ.d&&AUQ.h&&AUQ.d>AUQ.h)[AUQ.d,AUQ.h]=[AUQ.h,AUQ.d];
+  if(PANR===audHTML)openP(audHTML)},true);
+document.addEventListener("input",e=>{const t=e.target,k=t&&t.id;if(k==="audTx")AUQ.tx=t.value;else if(k==="audB"){AUQ.b=t.value;const g=$("audG");if(g)g.innerHTML=audGapTx()}},true);
+document.addEventListener("toggle",e=>{const d=e.target;if(!d||!d.dataset)return;if(d.dataset.audg)AUQ.g[d.dataset.audg]=d.open;else if(d.dataset.aur){if(d.open)AUQ.r=d.dataset.aur;else if(AUQ.r===d.dataset.aur)AUQ.r=""}},true);
 function openPend(id,force){const p=S.pend.find(x=>x.id===id);if(!p)return;
   if(p.tipo==="trf"&&!force){trfPend(p);return}
   if(ESP){espUse(null);toast("Te pasé a Personal: las alertas son de tus cuentas")}
