@@ -12,7 +12,7 @@ export const claveOk = (k) => typeof k === "string" && /^[a-f0-9]{48}$/.test(k);
 const color = (x) => (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) ? x.toLowerCase() : null);
 const par = (x) => (Array.isArray(x) && x.length === 2 && color(x[0]) && color(x[1]) ? [color(x[0]), color(x[1])] : null);
 // Alertas que llegaron después de la última vez que se abrió la app (Siri y las pruebas de conexión no cuentan).
-export const nuevas = (filas) => (Array.isArray(filas) ? filas : []).filter((r) => r && r.source !== "siri" && !/^MF-CONEXION/.test(String(r.text || "")) && !sinDinero(r.text)).length;
+export const nuevas = (filas) => (Array.isArray(filas) ? filas : []).filter((r) => r && r.source !== "siri" && r.source !== "smsh" && !/^MF-CONEXION/.test(String(r.text || "")) && !sinDinero(r.text)).length;
 export function respuesta(d, act, extra) {
   d = d && typeof d === "object" ? d : {};
   const cuentas = (Array.isArray(d.cuentas) ? d.cuentas.slice(0, 30) : []).map((c) => {

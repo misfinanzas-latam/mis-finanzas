@@ -6,7 +6,7 @@ import { usar, makePend, pendAdd, sinDinero, trfPendT, pataTrf, fmt } from "./nu
 export const QUIETO = 40e3;      // espera a que dejen de llegar alertas del mismo momento
 export const ESPERA = 4 * 60e3;  // una mitad de transferencia espera a la otra hasta 4 min
 
-const util = (r) => r.source !== "siri" && r.source !== "ticket" && !/^MF-(CONEXION|SIRI)/.test(r.text || "") && !sinDinero(r.text);
+const util = (r) => r.source !== "siri" && r.source !== "ticket" && r.source !== "smsh" && !/^MF-(CONEXION|SIRI)/.test(r.text || "") && !sinDinero(r.text);
 const ids = (t) => new Set([t.id, ...(t.ids || [])]);
 
 // rows: todo lo que sigue en la bandeja del usuario ({id, source, text, created_at, avisado})

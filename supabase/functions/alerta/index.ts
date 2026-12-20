@@ -5,7 +5,9 @@
 // El atajo puede armarlo Apple Intelligence a partir de una instrucción, así que el texto se acepta como
 // texto plano, JSON o formulario, con el campo "text" o con otro nombre (texto, mensaje, contenido…).
 // Un atajo de SMS o correo que llega sin texto es la prueba (▶) desde Atajos: solo marca la conexión.
+// source=smsh: SMS del historial que el atajo «Mis Finanzas Revisar SMS» saca de Mensajes (ver historial.js).
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { histFilas } from "./historial.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -85,9 +87,11 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "Usa POST" }, 405);
   const url = new URL(req.url);
   let key = req.headers.get("x-alert-key") || url.searchParams.get("key") || "";
-  let text = "", source = url.searchParams.get("source") || "otro", monto = "", en = "";
+  let text = "", source = url.searchParams.get("source") || "otro", monto = "", en = "", fecha = "";
+  let o: Record<string, unknown> = {};
   try {
     const c = await leerCuerpo(req);
+    o = c.o; fecha = campo(c.o, "fecha", "date", "fecha_hora", "fechahora", "datetime");
     key = campo(c.o, "key", "clave") || key; source = campo(c.o, "source", "fuente") || source;
     monto = campo(c.o, "monto"); en = campo(c.o, "en", "lugar"); text = c.text;
   } catch (_e) {
@@ -106,7 +110,7 @@ Deno.serve(async (req) => {
     nota = "Anotado: " + usd(m) + (lugar ? " en " + lugar : "");
   }
   if (!/^[a-f0-9]{32,128}$/i.test(key)) return json({ ok: false, error: "Clave no válida" }, 401);
-  if (!text && (source === "sms" || source === "correo")) text = "MF-CONEXION " + source; // prueba con ▶ desde Atajos
+  if (!text && (source === "sms" || source === "correo" || source === "smsh")) text = "MF-CONEXION " + source; // prueba con ▶ desde Atajos
   if (!text) return json({ ok: false, error: "Falta el texto de la alerta" }, 400);
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -115,7 +119,19 @@ Deno.serve(async (req) => {
   if (!k) return siri ? txt("Tu enlace ya no es válido. Cópialo otra vez desde la app.", 401) : json({ ok: false, error: "Clave no válida" }, 401);
 
   const desde = new Date(Date.now() - 3600_000).toISOString();
-  const { count } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", k.user_id).gte("created_at", desde);
+  // Historial (smsh): su propio límite, para que traer muchos SMS viejos no frene las alertas de siempre.
+  // Llegan ya marcados como avisados: nunca generan avisos ni recordatorios.
+  if (source === "smsh") {
+    const filas = /^MF-CONEXION/.test(text) ? [text] : histFilas(o, text, fecha);
+    if (!filas.length) return json({ ok: false, error: "Falta el texto del mensaje" }, 400);
+    const { count: ch } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", k.user_id).eq("source", "smsh").gte("created_at", desde);
+    if ((ch ?? 0) + filas.length > 3000) return json({ ok: false, error: "Demasiados mensajes en una hora" }, 429);
+    const ahora = new Date().toISOString();
+    const { error: eh } = await sb.from("inbox").insert(filas.map((t) => ({ user_id: k.user_id, source: "smsh", text: t, avisado: ahora })));
+    if (eh) return json({ ok: false, error: "No se pudo guardar" }, 500);
+    return json({ ok: true, n: filas.length });
+  }
+  const { count } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", k.user_id).neq("source", "smsh").gte("created_at", desde);
   if ((count ?? 0) >= 120) return siri ? txt("Son demasiados en una hora. Intenta más tarde.", 429) : json({ ok: false, error: "Demasiadas alertas en una hora" }, 429);
 
   const { error: e2 } = await sb.from("inbox").insert({ user_id: k.user_id, source, text });
