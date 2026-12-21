@@ -1175,7 +1175,9 @@ html,body{overscroll-behavior-y:none}
 .aud .audm0{margin:2px 0 12px}.aud .audm0 .audn{margin:6px 2px 0;text-align:center}
 .aud .audm{display:flex;gap:6px;align-items:center;justify-content:center;margin:8px 0 0;font-size:13.5px;color:var(--mut)}.aud .audm.ok{color:var(--grn);font-weight:600}.aud .audm .i{width:18px;height:18px}
 .aud .audset>b{font-size:16px}.aud .audset .alsteps{margin:10px 0 4px}.aud .audset .alsteps li>b{display:block}.aud .audset .alsteps li>span{display:block;font-size:13.5px;color:var(--mut);margin-top:4px}
-.aud .audset .alsteps li>span .btn{margin-top:2px}.aud .audset .aladv{margin-top:6px}.aud .audset .audm{margin-top:10px}
+.aud .audset .alsteps li>span .btn{margin-top:6px}
+.aud .audok{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;font-size:13.5px;line-height:1.35;color:var(--mut)}.aud .audok .i{width:18px;height:18px;flex:none;color:var(--grn)}.aud .audok.mal .i{color:var(--red)}.aud .audok.mal{color:var(--ink)}
+#umenu .mi .mib{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--red);color:#fff;font:700 12.5px/22px "Hanken Grotesk",sans-serif;font-style:normal;text-align:center}.aud .audset .aladv{margin-top:6px}.aud .audset .audm{margin-top:10px}
 @media (max-width:359px){.aud .aux{padding-left:0}}
 /* Fijos: selector de mes, barra de avance, recibidos/pagados plegados */
 .fxm{display:flex;justify-content:center;margin:0 0 14px}.fxm .mlb::after,.fxm .mlb::before{content:none!important;display:none!important}.fxm .mlb{min-width:150px;height:40px;border:0;background:none;color:var(--ink);font:700 16px "Hanken Grotesk",sans-serif;cursor:pointer;border-radius:999px;padding:0 10px}.fxm .mlb.on{color:var(--acc,#2563eb);text-decoration:underline;text-underline-offset:4px}
@@ -1995,7 +1997,7 @@ function umenuHTML(){
   ${share?(ESPS.length?`<div class="msp" role="group" aria-label="Espacio">${chip("","Personal",!ESP,"user")}${ESPS.map(e=>chip(e.id,esc(e.nombre),ESP===e.id,"users")).join("")}<button class="msc add" role="menuitem" data-act="esp" aria-label="Compartir y administrar">${ic("plus")}</button></div>`:mi("esp","users","Compartir con mi pareja o familia")):""}
   <div class="mtg">${tile("cons","check","#10b981","Arqueo")}${tile("zone-me","star","#f59e0b","Metas")}${tile("zone-de","swap","#8b5cf6","Me deben")}${tile("split","users","#0ea5e9","Dividir")}${tile("mon","money","#6366f1","Moneda",S.cfg.viaje?moCode(S.cfg.viaje):"")}${tile("ded","book","#ef4444","Deducibles")}</div>
   ${isDemo()?mi("demo-off","dots","Salir del ejemplo"):""}
-  ${mi("aud","lupa","Modo auditoría")}
+  ${(()=>{const a=sb&&uid&&!isDemo()?audAuto():null;return mi("aud","lupa","Modo auditoría"+(a?`<em class="mib">${a.n}</em>`:""))})()}
   ${mi("ajustes","gear","Ajustes")}
   ${S.cfg.pinHash&&!isDemo()?mi("lock-now","lock","Bloquear ahora"):""}`}
 // ---------- Ajustes (todo lo que antes llenaba el menú)
@@ -2497,7 +2499,7 @@ function render0(){ensureCash();
   // gastos fijos
   const fm=fijosMes(month),pend=fm.filter(o=>!o.pago),pendT=pend.reduce((s,o)=>s+num(o.f.monto),0),fmT=fm.reduce((s,o)=>s+(o.pago?num(o.pago.monto):num(o.f.monto)),0),paidT=fmT-pendT,td=todayStr();
   if(!S.pend)S.pend=[];const PP=S.pend.slice().sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
-  const NG=negCtas();$("negBox").innerHTML=pushBanner()+difBanner()+bolsaBanner()+tcBanner()+recBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
+  const NG=negCtas();$("negBox").innerHTML=pushBanner()+audBanner()+difBanner()+bolsaBanner()+tcBanner()+recBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
   const pqF=(()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains("pqn")?[a.dataset.pid,a.selectionStart]:null})();
   $("pendBox").innerHTML=PP.length&&ESP?`<button class="negb espab" data-act="esp-use">${ic("bell")}<span><b>${PP.length} alerta${PP.length>1?"s":""} por revisar en Personal</b><em>Son de tus cuentas personales · toca para ir</em></span><i>›</i></button>`:PP.length?`<div class="fx pendc"><div class="fxh"><h2 class="h2i">${ic("bell")}Por revisar (${PP.length})</h2><span class="note">${[PP.some(p=>p.tipo==="gasto")?fmt(PP.reduce((t,p)=>t+(p.tipo==="gasto"?num(p.monto):0),0))+" en gastos":"",PP.some(p=>p.tipo==="ingreso")?"+"+fmt(PP.reduce((t,p)=>t+(p.tipo==="ingreso"?num(p.monto):0),0))+" en depósitos":"",PP.some(p=>p.tipo==="trf")?PP.filter(p=>p.tipo==="trf").length+" entre tus cuentas":""].filter(Boolean).join(" · ")}</span></div><p class="note" style="margin:2px 0 4px">Escribe qué fue cada uno para que cuente.</p><ul class="list">${PP.map(pendRow).join("")}</ul></div>`:"";
   if(pqF){const e=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(pqF[0])+'"]');if(e){e.focus();try{e.setSelectionRange(pqF[1],pqF[1])}catch(x){}}}
@@ -3622,7 +3624,7 @@ const ACT={
   "aud-lnk":async()=>{if(!S.cfg.alertKey&&!(await newAlertKey(true)))return;try{await navigator.clipboard.writeText(alLink("smsh"));toast("Enlace copiado")}catch(e){toast("No se pudo copiar")}},
   "aud-ver":id=>{const x=AU().items.find(y=>y.id===id);if(x)ACT[x.tipo==="ajuste"?"aj-item":"edit-item"](id)},
   "aud-rev":id=>{const A=AU(),b=(A.bita||[]).find(x=>x.id===id),p=(A.pend||[]).find(p=>p.id===id||(p.ids||[]).includes(id))||(b&&(A.pend||[]).find(p=>audPendIgual(p,b)));if(p)openPend(p.id)},
-  "aud-no":id=>audMarca(id,1),"aud-si":id=>audMarca(id,0),
+  "aud-no":id=>audMarca(id,1),"aud-si":id=>audMarca(id,0),"aud-okm":id=>audMarca(id,"m"),
   "aud-quita":id=>{const A=AU(),L=A.bita||[],i=L.findIndex(b=>b.id===id);if(i<0||L[i].src!=="pegada")return;const b=L.splice(i,1)[0];bitaGuarda();openP(audHTML);
     toast("SMS quitado de la auditoría","Deshacer",()=>{const B=AU();(B.bita||(B.bita=[])).push(b);bitaGuarda();if(PANR===audHTML)openP(audHTML)})},
   "aud-pega":()=>{const e=$("audTx"),t=String(e?e.value:AUQ.tx||"").trim();if(t.length<8){toast("Pega el texto del SMS");if(e)e.focus();return}audAgrega(t)},
@@ -4301,7 +4303,7 @@ async function pullInbox(){
   try{const {data,error}=await sb.from("inbox").select("id,source,text,created_at").eq("user_id",uid).order("id").limit(200);
     {const z=new Date().getTimezoneOffset();if(R.cfg.tzo!==z){R.cfg.tzo=z;saveMeta("cfg")}}
     const cf=[];if(!error&&data&&data.length){let ok=0,uni=0,conv=0,nb=0,nh=0,nr=0,hc=0;const sv=[],fin=new Map();R.cfg.alertOk=R.cfg.alertOk||{};data.forEach(r=>{try{
-      if(r.source==="smsh"){try{const t0=/^MF-CONEXION/.test(r.text||"");if(!t0){nr++;if(bitaHist(r))nh++}if(!R.cfg.alertOk.smsh){R.cfg.alertOk.smsh=todayStr();hc=1}}catch(e){}return}
+      if(r.source==="smsh"){try{const t0=/^MF-CONEXION/.test(r.text||"");if(!t0){nr++;if(bitaHist(r))nh++}if(!R.cfg.alertOk.smsh)R.cfg.alertOk.smsh=todayStr();R.cfg.smshUlt=new Date().toISOString();hc=1}catch(e){}return}
       if(r.source==="siri"){if(!R.cfg.alertOk.siri){R.cfg.alertOk.siri=todayStr();ok++}const it=siriItem(r);if(it&&!sv.some(x=>x.id===it.id))sv.push(it);return}
       const src=["gmail","sms","correo"].includes(r.source)?r.source:null;if(src&&!R.cfg.alertOk[src]){R.cfg.alertOk[src]=todayStr();ok++}if(/^MF-CONEXION/.test(r.text||""))return;if(sinDinero(r.text))return;try{if(bitaSms(r))nb++}catch(e){}if(!R.pend.some(x=>x.id==="p"+r.id||(x.ids||[]).includes("p"+r.id))){const p=makePend(r.text,r.source,r.id),t=Date.parse(r.created_at||"");if(t)p.ts=t;const q=pendAdd(p,R);if(q.conf)cf.push(q);if(q.k==="conv")conv++;else if(q.k==="new"||q.k==="trf")fin.set(q.t.id,q.t);else uni++}}
       catch(e){if(!R.pend.some(x=>x.id==="p"+r.id)){const p={id:"p"+r.id,raw:rawCorto(r.text),source:["gmail","sms","correo","siri"].includes(r.source)?r.source:"pegada",monto:null,comercio:"Alerta que no se pudo leer",fecha:todayStr(),tipo:"gasto",cuenta:"",cat:"",ts:Date.parse(r.created_at||"")||Date.now()};R.pend.push(p);fin.set(p.id,p)}}});
@@ -4429,7 +4431,8 @@ function audita(q){const A=AU(),L=(A.bita||[]).slice().sort(audOrd),its=A.items,
   const pend=A.pend||[],rows=[];
   for(const b of V){const x=asg.get(b)||null;let st;
     if(b.ok)st="no";else if(audRech(b.raw))st="rech";else if(b.m==null)st="leer";
-    else if(x)st=Math.abs(num(x.monto)-num(b.m))>.005?"dif":"ok";
+    else if(x)st=Math.abs(num(x.monto)-num(b.m))>.005&&!b.okm?"dif":"ok";
+    else if(b.desc)st="desc";
     else{const y=(rid.get(b.id)||[]).find(z=>usa.has(z)),o=y&&usa.get(y);
       if(o)st=tplDe(o.raw||"")===tplDe(b.raw||"")?"rep":"par";
       else if(pend.some(p=>p.id===b.id||(p.ids||[]).includes(b.id)||audPendIgual(p,b)))st="rev";
@@ -4445,7 +4448,7 @@ function audita(q){const A=AU(),L=(A.bita||[]).slice().sort(audOrd),its=A.items,
   // cuánto cambia el saldo: lo que dice el banco contra lo que tiene la app (+: la app tiene de más)
   const enQ=id=>!q.c||id===q.c,ef=r=>r.legs.length>1&&!q.c?0:r.legs.reduce((t,l)=>t+((l.c?enQ(l.c.id):!q.c)?l.sg*num(r.b.m):0),0);
   const T={n:0,ok:0,falta:0,dif:0,rev:0,rep:0,leer:0,delta:0};
-  for(const r of rows){if(r.st==="no"||r.st==="rech")continue;T.n++;if(r.st==="ok"||r.st==="par")T.ok++;else T[r.st]++;
+  for(const r of rows){if(r.st==="no"||r.st==="rech"||r.st==="desc")continue;T.n++;if(r.st==="ok"||r.st==="par")T.ok++;else T[r.st]++;
     if(r.st==="falta"||r.st==="rev")r.d=-ef(r);else if(r.st==="dif")r.d=r.legs.length>1&&!q.c||!enQ(r.x.cuenta)?0:(num(r.x.monto)-num(r.b.m))*sgn(r.x);else r.d=0;
     T.delta+=r.d}
   T.delta=Math.round(T.delta*100)/100;
@@ -4462,16 +4465,19 @@ function audDef(A){const C=audCtas(A),hoy=todayStr();
   if(AUQ.c&&!C.some(c=>c.id===AUQ.c))AUQ.c="";
   if(!AUQ.du||!AUQ.d||!AUQ.h){const c=C.find(x=>x.id===AUQ.c),fs=(c?[c.fecha]:C.map(x=>x.fecha)).filter(Boolean).sort(),lim=addD(hoy,-90);let d=fs[0]||lim;if(d<lim)d=lim;if(d>hoy)d=hoy;AUQ.d=d;AUQ.h=hoy;AUQ.du=false}}
 const AUG={falta:["Sin registrar","alert","#dc2626"],dif:["Con otro monto","edit","#d97706"],rev:["En «Por revisar»","inbox","#2563eb"],rep:["¿Repetidos?","copy","#7c3aed"],leer:["No se pudo leer","info","#64748b"],
-  ok:["Registrados","check","#16a34a"],par:["Registrados","link","#16a34a"],no:["No son movimientos","minus","#94a3b8"],rech:["No son movimientos","minus","#94a3b8"]};
+  ok:["Registrados","check","#16a34a"],par:["Registrados","link","#16a34a"],no:["No son movimientos","minus","#94a3b8"],rech:["No son movimientos","minus","#94a3b8"],desc:["No son movimientos","minus","#94a3b8"]};
 const AUN={falta:"No está en la app.",rev:"Está en «Por revisar»: apruébalo para que cuente en tu saldo.",rep:"Mismo texto que otro SMS: puede ser el mismo aviso dos veces. Si fueron dos movimientos, regístralo.",
-  leer:"No encontré el monto en el texto.",par:"El banco mandó dos SMS de este movimiento.",no:"Marcaste que no es un movimiento.",rech:"El banco dice que no se aprobó: no es un gasto."};
+  leer:"No encontré el monto en el texto.",par:"El banco mandó dos SMS de este movimiento.",no:"Marcaste que no es un movimiento.",rech:"El banco dice que no se aprobó: no es un gasto.",desc:"La descartaste en «Por revisar»."};
 function audRow(r){const b=r.b,x=r.x,tr=r.legs.length>1,ing=!tr&&b.t==="i",[,icn,col]=AUG[r.st];
   const nom=b.co||(tr?"Entre tus cuentas":ing?"Depósito":"Débito"),sub=[dShort(b.f)+(b.h?" · "+b.h:""),b.u?"···"+b.u:"",b.src==="pegada"?"pegado":""].filter(Boolean).join(" · ");
   const nt=x?`En la app: <b>${esc(x.lugar||(x.tipo==="ajuste"?"Ajuste":"Sin nombre"))}</b> · ${fmt(num(x.monto))} · ${dShort(x.fecha)}`:esc(AUN[r.st]||"");
   const bt=[];if(/^(falta|rep|leer)$/.test(r.st))bt.push(`<button class="btn solid full" data-act="aud-reg" data-id="${esc(b.id)}">${ic("plus")}Registrar</button>`,`<button class="btn full" data-act="aud-no" data-id="${esc(b.id)}">No es movimiento</button>`);
+  if(r.st==="desc")bt.push(`<button class="btn solid full" data-act="aud-reg" data-id="${esc(b.id)}">${ic("plus")}Registrar</button>`);
   if(x)bt.push(`<button class="btn full" data-act="aud-ver" data-id="${esc(x.id)}">${ic("edit")}Ver movimiento</button>`);
+  if(r.st==="dif")bt.push(`<button class="btn full" data-act="aud-okm" data-id="${esc(b.id)}">El monto de la app está bien</button>`);
   if(r.st==="rev")bt.push(`<button class="btn solid full" data-act="aud-rev" data-id="${esc(b.id)}">${ic("edit")}Revisar</button>`);
   if(r.st==="no")bt.push(`<button class="btn full" data-act="aud-si" data-id="${esc(b.id)}">Sí es movimiento</button>`);
+  if(r.st==="ok"&&b.okm)bt.push(`<button class="btn full" data-act="aud-si" data-id="${esc(b.id)}">Revisar el monto otra vez</button>`);
   return `<details class="aur" data-aur="${esc(b.id)}" data-st="${r.st}"${AUQ.r===b.id?" open":""}><summary>${bubI(icn,col,"sm")}<span class="tx"><b>${esc(nom)}</b><span>${esc(sub)}</span></span><span class="am${ing?" pos":""}">${b.m==null?"¿monto?":(tr?"":ing?"+":"−")+fmt(b.m)}${r.st==="dif"&&x?`<small>app ${fmt(num(x.monto))}</small>`:""}</span></summary>
   <div class="aux">${r.unk?`<p class="audw">${ic("card")}La tarjeta o cuenta ···${esc(r.unk)} no está en tus cuentas.</p>`:""}${nt?`<p>${nt}</p>`:""}${b.raw?`<pre>${esc(b.raw)}</pre>`:""}${bt.length?`<div class="${bt.length>1?"g2":""}">${bt.join("")}</div>`:""}${b.src==="pegada"?`<button class="lnk audq" data-act="aud-quita" data-id="${esc(b.id)}">Quitar este SMS pegado</button>`:""}</div></details>`}
 function audGrupo(k,rows,abre,nota){if(!rows.length)return "";const t=AUG[k][0],h=rows.map(audRow).join("");
@@ -4481,7 +4487,7 @@ function audGapTx(){if(AUQ._app==null||AUQ.b===""||AUQ.b==null)return "";const g
   if(Math.abs(g)<=.005)return `${ic("check")}La app cuadra con el banco.`;
   return `La app tiene <b class="neg">${fmt(Math.abs(g))} de ${g>0?"más":"menos"}</b> que el banco. `+(Math.abs(rest)<=.01?`${ic("check")}Los SMS lo explican.`:`Sin explicar: <b>${fmt(Math.abs(rest))}</b>.`)}
 function audRes(A,q){const L=A.bita||[];AUQ._app=null;AUQ._d=0;
-  if(!L.length)return `<div class="audv">${ic("inbox")}<p><b>Aún no hay SMS.</b> ${audMsjOk()?"Toca <b>Buscar en Mensajes</b> para traer los de estas fechas. Los nuevos llegan solos.":"Desde ahora se guarda cada SMS del banco que llegue. Para revisar días anteriores, pégalos abajo."}</p></div>`;
+  if(!L.length)return `<div class="audv">${ic("inbox")}<p><b>Aún no hay SMS.</b> ${audMsjOk()?"Llegan solos cada noche con el atajo. Para no esperar, toca <b>Buscar ahora</b>.":"Desde ahora se guarda cada SMS del banco que llegue. Para revisar días anteriores, pégalos abajo."}</p></div>`;
   const r=audita(q),T=r.T,G=k=>r.rows.filter(x=>x.st===k),c=q.c?A.cuentas.find(x=>x.id===q.c):null;
   const sinH=r.sin.length?`<details class="audg" data-audg="sin"${AUQ.g.sin?" open":""}><summary><span>En la app sin SMS</span><em>${r.sin.length}</em></summary><p class="audn">Puede ser normal: el banco no manda SMS de todo. Revisa que no haya repetidos.</p><ul class="list">${r.sin.map(row).join("")}</ul></details>`:"";
   if(!r.rows.length)return `<div class="audv">${ic("info")}<p>No hay SMS en estas fechas${q.c?" de esta cuenta":""}.</p></div>`+sinH;
@@ -4497,7 +4503,7 @@ function audRes(A,q){const L=A.bita||[];AUQ._app=null;AUQ._d=0;
   const U={};r.rows.forEach(x=>{if(x.unk&&x.st!=="no"&&x.st!=="rech")U[x.unk]=(U[x.unk]||0)+1});const uk=Object.keys(U);
   if(uk.length)h+=`<div class="audu">${ic("alert")}<span><b>De tarjetas o cuentas que no están en la app:</b> ${uk.map(k=>"···"+esc(k)+(U[k]>1?" ("+U[k]+")":"")).join(" · ")}. Si no las reconoces, llama a tu banco.</span></div>`;
   h+=audGrupo("falta",G("falta"),1,"Si no reconoces alguno, llama a tu banco.")+audGrupo("dif",G("dif"),1)+audGrupo("rev",G("rev"),1)+audGrupo("rep",G("rep"),1)+audGrupo("leer",G("leer"),1);
-  h+=audGrupo("ok",r.rows.filter(x=>x.st==="ok"||x.st==="par"),0)+audGrupo("no",r.rows.filter(x=>x.st==="no"||x.st==="rech"),0)+sinH;
+  h+=audGrupo("ok",r.rows.filter(x=>x.st==="ok"||x.st==="par"),0)+audGrupo("no",r.rows.filter(x=>x.st==="no"||x.st==="rech"||x.st==="desc"),0)+sinH;
   return h}
 function audPegaHTML(L){const f0=L.reduce((m,b)=>b.f&&(!m||b.f<m)?b.f:m,"");
   const alt=audMsjOk();return `<details class="audg audp" data-audg="peg"${!alt&&!L.length||AUQ.g.peg?" open":""}><summary><span>${ic("copy")}${alt?"O pega los SMS a mano":"Pegar SMS de días anteriores"}</span></summary>
@@ -4529,20 +4535,51 @@ function bitaHist(r){const L=R.bita||(R.bita=[]),id="p"+r.id;if(L.some(b=>b.id==
 // ---- buscar en Mensajes: un atajo (se crea una vez) lee los SMS del banco desde la fecha y se los manda a la app
 const AUDAT="Mis Finanzas Revisar SMS",audMsjOk=()=>!!(sb&&uid&&!isDemo()&&!androidDev());
 const audRun=d=>"shortcuts://run-shortcut?name="+encodeURIComponent(AUDAT)+"&input=text&text="+encodeURIComponent(d||"");
-function audIns(){const L=palList(alPal());return `Crea un atajo llamado "${AUDAT}". Recibe como entrada una fecha en texto con formato AAAA-MM-DD; si no recibe nada, usa la fecha de hace 30 días. Busca en la app Mensajes todos los mensajes recibidos desde esa fecha, sin límite de cantidad, ${L.length?"que contengan "+L.map(x=>`"${x}"`).join(" o "):"que sean de tu banco"}. Por cada mensaje, haz "Obtener contenido de URL" a esta dirección: ${alLink("smsh")} con método POST y cuerpo JSON con el campo "text" igual al texto del mensaje y el campo "fecha" igual a la fecha del mensaje en formato ISO 8601. No muestres ningún resultado.`}
+// la instrucción crea el atajo y su automatización de cada noche; sin fecha de entrada, el atajo le pregunta al servidor desde cuándo buscar
+function audIns(){const L=palList(alPal()),lk=alLink("smsh"),de=L.length?"que contengan "+L.map(x=>`"${x}"`).join(" o "):"que sean de tu banco";
+  return `Crea un atajo llamado "${AUDAT}" con una automatización que se active todos los días a las 9:00 p. m. Debe ejecutarse de inmediato, sin pedir confirmación y sin notificar.
+
+El atajo hace esto:
+1. Si recibe una fecha como entrada (texto con formato AAAA-MM-DD), usa esa fecha. Si no recibe nada, haz "Obtener contenido de URL" con método GET a esta dirección y usa como fecha el texto que responde (viene con formato AAAA-MM-DD):
+${lk}
+2. Busca en la app Mensajes todos los mensajes recibidos desde esa fecha ${de}, sin límite de cantidad.
+3. Por cada mensaje, arma un texto de dos líneas: en la primera, la fecha del mensaje en formato ISO 8601; en la segunda, el texto del mensaje.
+4. Une todos esos textos en uno solo, separando cada mensaje con una línea que diga ---.
+5. Haz "Obtener contenido de URL" con método POST a esta dirección:
+${lk}
+con cuerpo JSON con un campo "text" igual al texto unido.
+No muestres ningún resultado.`}
+const audCuando=ms=>{const d=diaDe(ms),h=new Date(ms).toLocaleTimeString("es-SV",{hour:"numeric",minute:"2-digit"});return (d===todayStr()?"hoy":d===addD(todayStr(),-1)?"ayer":dShort(d))+", "+h};
 function audMsjHTML(q){if(!audMsjOk())return "";const ok=!!(R.cfg.alertOk||{}).smsh,bus=AUQ.busca&&Date.now()-AUQ.busca<15*6e4,L=palList(alPal());
-  const btn=`<a class="btn solid full" id="audBusca" href="${esc(audRun(q.d))}">${ic("lupa")}Buscar en Mensajes</a>`;
+  const btn=c=>`<a class="btn ${c} full" id="audBusca" href="${esc(audRun(q.d))}">${ic("lupa")}Buscar ahora</a>`;
   const rc=AUQ.rec||0,nv=AUQ.hist||0,est=bus?(rc?`<p class="audm ok">${ic("check")}Llegaron ${rc} SMS de Mensajes${nv<rc?` (${rc-nv===rc?"ya estaban todos":rc-nv+" ya estaban"})`:""}.</p>`:`<p class="audm">Buscando… Cuando el atajo termine, vuelve aquí.</p>`):"";
-  if(ok)return `<div class="audm0">${btn}<p class="audn">Trae los SMS de tu banco desde el ${dShort(q.d)}. Los nuevos llegan solos.</p>${est}</div>`;
-  return `<div class="audk audset"><b>Que la app lea tus SMS</b><p class="audn">Se configura una sola vez. Necesita iOS 26.4 o posterior.</p>
+  const u=Date.parse(R.cfg.smshUlt||"")||0,vieja=!u||Date.now()-u>3*864e5;
+  if(ok&&!vieja)return `<div class="audm0"><p class="audok">${ic("check")}<span>Atajos revisa tus SMS solo, todas las noches · última vez ${audCuando(u)}.</span></p>${btn("")}${est}</div>`;
+  // sin configurar, o Atajos dejó de mandar: los pasos otra vez
+  return `<div class="audk audset">${ok?`<p class="audok mal">${ic("alert")}<span>Atajos no ha mandado tus SMS${u?" desde el "+dShort(diaDe(u)):""}. Revisa su automatización en Atajos, o créalo otra vez:</span></p>`:""}<b>Que la app revise tus SMS sola</b><p class="audn">Se configura una sola vez: después Atajos los revisa solo, todas las noches. Necesita iOS 26.4 o posterior.</p>
   <ol class="alsteps"><li><b>Copia la instrucción</b><span><button class="btn yel full" data-act="aud-ins">${ic("copy")}Copiar instrucción</button></span></li>
   <li><b>Pégala en Atajos</b><span>Abre <a class="lnk" href="shortcuts://create-shortcut">Atajos</a> › <b>+</b>, pégala y envíala. Si pide permiso para leer Mensajes o conectarse, elige <b>Permitir siempre</b>.</span></li>
-  <li><b>Trae tus SMS</b><span>${btn}</span></li></ol>
+  <li><b>Listo</b><span>Esta noche llegan tus SMS solos. Para no esperar:${btn("solid")}</span></li></ol>
   <details class="aladv"><summary>Sin Apple Intelligence: armarlo a mano</summary><ol class="alsteps">
   <li><span><button class="lnk" data-act="aud-lnk">Copia tu enlace</button>.</span></li>
   <li><span>En Atajos › <b>+</b>, ponle de nombre <b>${AUDAT}</b>.</span></li>
-  <li><span>Agrega <b>Buscar mensajes</b>: que contengan <b>${esc(L[0]||"el nombre de tu banco")}</b> y con fecha posterior a la <b>Entrada del atajo</b>.</span></li>
-  <li><span>Agrega <b>Repetir con cada</b> y adentro <b>Obtener contenido de URL</b>: pega el enlace › <b>POST</b> › cuerpo <b>JSON</b> con <b>text</b> = el texto del mensaje y <b>fecha</b> = la fecha del mensaje.</span></li></ol></details>${est}</div>`}
+  <li><span>Agrega <b>Obtener contenido de URL</b> con tu enlace (método <b>GET</b>): responde la fecha desde la que hay que buscar.</span></li>
+  <li><span>Agrega <b>Buscar mensajes</b>: que contengan <b>${esc(L[0]||"el nombre de tu banco")}</b> y con fecha posterior a esa fecha.</span></li>
+  <li><span>Agrega <b>Repetir con cada</b> y adentro un <b>Texto</b> de tres líneas: <b>---</b>, la fecha del mensaje (ISO 8601) y el texto del mensaje. Después, <b>Combinar texto</b> con <b>Nueva línea</b>.</span></li>
+  <li><span>Agrega <b>Obtener contenido de URL</b> con tu enlace › <b>POST</b> › cuerpo <b>JSON</b> con <b>text</b> = el texto combinado.</span></li>
+  <li><span>En <b>Automatización</b> › <b>+</b> › <b>Hora del día</b>: 9:00 p. m., diario, <b>Ejecutar inmediatamente</b>, y que ejecute este atajo.</span></li></ol></details></div>`}
+// Revisión automática (sin abrir la auditoría): SMS del banco que no están en la app o con otro monto, desde la fecha del saldo de cada cuenta (máximo 90 días)
+function audAuto(){const A=AU();if(isDemo()||!(A.bita||[]).length)return null;const hoy=todayStr(),lim=addD(hoy,-90);
+  const f0=audCtas(A).map(c=>c.fecha).filter(Boolean).sort()[0]||lim,r=audita({c:"",d:f0<lim?lim:f0,h:hoy});
+  const P=r.rows.filter(x=>{if(x.st!=="falta"&&x.st!=="dif")return false;const c=(x.legs.find(l=>l.c)||{}).c;return !c||!c.fecha||!x.b.f||x.b.f>=c.fecha});
+  if(!P.length)return null;
+  return {n:P.length,falta:P.filter(x=>x.st==="falta").length,dif:P.filter(x=>x.st==="dif").length,unk:[...new Set(P.filter(x=>x.unk).map(x=>x.unk))],d:Math.round(P.reduce((t,x)=>t+(x.d||0),0)*100)/100}}
+function audBanner(){if(ESP)return "";const a=audAuto();if(!a)return "";
+  const t=a.falta?`${a.falta} SMS del banco sin registrar${a.dif?` · ${a.dif} con otro monto`:""}`:`${a.dif} SMS del banco con otro monto`;
+  const em=a.unk.length?`Incluye ${a.unk.map(u=>"···"+esc(u)).join(", ")}, que no está en tu app. Si no la reconoces, llama a tu banco.`:Math.abs(a.d)>.005?`La app tiene ${fmt(Math.abs(a.d))} de ${a.d>0?"más":"menos"} · toca para revisarlos`:"Toca para revisarlos";
+  return `<button class="negb audbn" data-act="aud">${ic("lupa")}<span><b>${t}</b><em>${em}</em></span><i>›</i></button>`}
+// al descartar una alerta en «Por revisar», sus SMS quedan como descartados (no salen como faltantes, pero se ven en la auditoría)
+function audDescarta(p){if(!p)return;const ids=new Set([p.id,...(p.ids||[])]);let n=0;(R.bita||[]).forEach(b=>{if(ids.has(b.id)&&!b.desc){b.desc=1;n++}});if(n)bitaGuarda()}
 function audHTML(){const A=AU();audDef(A);const C=audCtas(A),q={c:AUQ.c,d:AUQ.d,h:AUQ.h};
   return `<h3>Modo auditoría</h3><div class="aud"><p class="note" style="margin-top:-6px">Compara los SMS del banco con lo que tienes registrado.</p>
   <label class="f">Cuenta<select id="audC"><option value="">Todas las cuentas</option>${C.map(c=>`<option value="${esc(c.id)}"${c.id===q.c?" selected":""}>${esc(ctaLabel(c))}</option>`).join("")}</select></label>
@@ -4563,7 +4600,7 @@ function audRegistra(id){const A=AU(),b=(A.bita||[]).find(x=>x.id===id);if(!b)re
       cuenta:L[0].c?L[0].c.id:"",cuenta2:tr?L[1].c.id:"",alc:L[0].c?L[0].c.id:"",cat:tr?"":b.t==="i"?"Otros ingresos":catFor(b.co)||"",raw:"(El texto de este SMS ya no está guardado.)"})}
     Object.assign(p,{id:b.id,ts:b.ts||Date.now(),saldo:null,aud:1});if(b.f)p.fecha=b.f;p.lg=[lgKey(p)];(R.pend||(R.pend=[])).push(p);saveMeta("pend")}
   openPend(p.id)}
-function audMarca(id,v){const A=AU(),b=(A.bita||[]).find(x=>x.id===id);if(!b)return;if(v)b.ok=1;else delete b.ok;AUQ.r=id;bitaGuarda();openP(audHTML)}
+function audMarca(id,v){const A=AU(),b=(A.bita||[]).find(x=>x.id===id);if(!b)return;if(v==="m")b.okm=1;else if(v)b.ok=1;else{delete b.ok;delete b.okm;delete b.desc}AUQ.r=id;bitaGuarda();openP(audHTML)}
 document.addEventListener("change",e=>{const t=e.target,k=t&&t.id;if(!/^aud[CDHF]$/.test(k||""))return;
   if(k==="audF"){AUQ.f=t.value||"";return}
   if(k==="audC"){AUQ.c=t.value;AUQ.cu=true;AUQ.du=false;AUQ.b=""}else if(t.value){if(k==="audD")AUQ.d=t.value;else AUQ.h=t.value;AUQ.du=true}else return;
@@ -5372,7 +5409,7 @@ Object.assign(ACT,{
     closeAll();addAj(a,m,-1,w+" a "+(B.nombre||B.banco),n,f,tk);addAj(b,m,1,w+" desde "+(A.nombre||A.banco),n,f,tk);
     S.pend=S.pend.filter(x=>x.id!==p.id);if(S===R)R.pend=S.pend;saveMeta("pend");saveMeta("cuentas");render();toast(w+" guardado: "+fmt(m))},
   "pend-x":id=>pendDiscard(id),
-  "pend-x-ok":id=>{closePanel();if(!S.pend.some(x=>x.id===id))return;S.pend=S.pend.filter(x=>x.id!==id);if(S===R)R.pend=S.pend;saveMeta("pend");toast("Alerta descartada")},
+  "pend-x-ok":id=>{closePanel();const p0=S.pend.find(x=>x.id===id);if(!p0)return;audDescarta(p0);S.pend=S.pend.filter(x=>x.id!==id);if(S===R)R.pend=S.pend;saveMeta("pend");toast("Alerta descartada")},
   "paste-alert":()=>pastePanel(),
   clip:async()=>{let t="";try{t=(await navigator.clipboard.readText()||"").trim()}catch(e){}
     if(t.length<8||!/\d/.test(t)){pastePanel();if(!t)toast("Primero copia el mensaje del banco");return}

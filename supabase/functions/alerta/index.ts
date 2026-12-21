@@ -7,12 +7,12 @@
 // Un atajo de SMS o correo que llega sin texto es la prueba (▶) desde Atajos: solo marca la conexión.
 // source=smsh: SMS del historial que el atajo «Mis Finanzas Revisar SMS» saca de Mensajes (ver historial.js).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { histFilas } from "./historial.js";
+import { histDesde, histFilas } from "./historial.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "content-type, x-alert-key",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -84,8 +84,20 @@ async function sha256(t: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ ok: false, error: "Usa POST" }, 405);
   const url = new URL(req.url);
+  // GET …?source=smsh: el atajo pregunta desde qué día buscar SMS en Mensajes (responde AAAA-MM-DD)
+  if (req.method === "GET" && (url.searchParams.get("source") || "").trim().toLowerCase() === "smsh") {
+    const kg = (req.headers.get("x-alert-key") || url.searchParams.get("key") || "").trim();
+    if (!/^[a-f0-9]{32,128}$/i.test(kg)) return txt("Clave no válida", 401);
+    const sg = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data: kk, error: eg } = await sg.from("alert_keys").select("user_id").eq("key_hash", await sha256(kg)).maybeSingle();
+    if (eg) return txt("Error interno", 500);
+    if (!kk) return txt("Clave no válida", 401);
+    const { data: ds, error: ed } = await sg.from("docs").select("id,body").eq("user_id", kk.user_id).in("id", ["bita", "cuentas"]);
+    if (ed) return txt("Error interno", 500);
+    return txt(histDesde(ds || [], new Date()));
+  }
+  if (req.method !== "POST") return json({ ok: false, error: "Usa POST" }, 405);
   let key = req.headers.get("x-alert-key") || url.searchParams.get("key") || "";
   let text = "", source = url.searchParams.get("source") || "otro", monto = "", en = "", fecha = "";
   let o: Record<string, unknown> = {};
@@ -97,7 +109,8 @@ Deno.serve(async (req) => {
   } catch (_e) {
     return json({ ok: false, error: "Formato no válido" }, 400);
   }
-  key = key.trim(); text = text.trim().slice(0, 4500); source = source.trim().toLowerCase().slice(0, 20) || "otro";
+  const todo = text.trim().slice(0, 600_000); // el historial puede traer muchos SMS unidos en un solo texto
+  key = key.trim(); text = todo.slice(0, 4500); source = source.trim().toLowerCase().slice(0, 20) || "otro";
   const siri = source === "siri" || !!monto.trim();
   let nota = "";
   if (siri) {
@@ -122,7 +135,7 @@ Deno.serve(async (req) => {
   // Historial (smsh): su propio límite, para que traer muchos SMS viejos no frene las alertas de siempre.
   // Llegan ya marcados como avisados: nunca generan avisos ni recordatorios.
   if (source === "smsh") {
-    const filas = /^MF-CONEXION/.test(text) ? [text] : histFilas(o, text, fecha);
+    const filas = /^MF-CONEXION/.test(text) ? [text] : histFilas(o, todo, fecha);
     if (!filas.length) return json({ ok: false, error: "Falta el texto del mensaje" }, 400);
     const { count: ch } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", k.user_id).eq("source", "smsh").gte("created_at", desde);
     if ((ch ?? 0) + filas.length > 3000) return json({ ok: false, error: "Demasiados mensajes en una hora" }, 429);
