@@ -1132,6 +1132,28 @@ html,body{overscroll-behavior-y:none}
 .bpy>summary{list-style:none;cursor:pointer}.bpy>summary::-webkit-details-marker{display:none}.bpy>summary .hojam::after{content:"";width:7px;height:7px;margin-left:4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}.bpy[open]>summary .hojam::after{transform:rotate(225deg) translate(-2px,0)}
 .bpn{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#7c5cff 10%,transparent);color:var(--ink)}.bpn .i{width:18px;height:18px;flex:none;margin-top:1px;color:#7c5cff}
 .pdet{margin:8px 0 0;font-size:13px}.pdet summary{cursor:pointer;color:var(--mut)}.pdet pre{white-space:pre-wrap;font-size:12px;background:var(--pl);border-radius:10px;padding:8px}
+/* aviso rápido: movimiento nuevo con «Aceptar» y «Rechazar», con la forma de una notificación del iPhone */
+.qav{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:8;max-width:500px;margin:0 auto;padding:12px 14px 12px;border-radius:26px;
+  background:color-mix(in srgb,var(--card) 91%,transparent);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:0 18px 50px rgb(0 0 0/.20),0 2px 8px rgb(0 0 0/.08),inset 0 0 0 .5px color-mix(in srgb,var(--ink) 14%,transparent);animation:qavIn .38s cubic-bezier(.2,.9,.25,1.15);touch-action:pan-x}
+.qav[hidden]{display:none}
+@keyframes qavIn{from{transform:translateY(calc(-100% - 20px));opacity:0}to{transform:none;opacity:1}}
+.qav.sale{transition:transform .22s ease-in,opacity .22s;transform:translateY(calc(-100% - 20px));opacity:0}
+.qav .qavh{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mut);min-height:22px}
+.qav .qavh img{width:20px;height:20px;border-radius:6px;flex:none}.qav .qavh b{font-size:12.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.qav .qavh .qavt{margin-left:auto;white-space:nowrap}.qav .qavh span:not(.qavt){white-space:nowrap}
+.qav .qavh em{font-style:normal;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:999px;padding:1px 8px;font-size:12px}
+.qav .qavx{width:30px;height:30px;flex:none;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mut);font:500 20px/1 system-ui,sans-serif;cursor:pointer}
+.qav .qavb{display:flex;align-items:center;gap:12px;margin:10px 0 12px}
+.qav .qavb .tx{flex:1;min-width:0}.qav .qavb .tx b{display:block;font-size:16.5px;font-weight:650;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qav .qavb .tx span{display:block;font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qav .qavb .am{font-size:21px;font-weight:750;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}.qav .qavb .am.pos{color:var(--grn)}
+.qav .qavn{width:100%;height:44px;margin:0 0 10px;padding:0 12px;border:1.5px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);font:16px "Hanken Grotesk",sans-serif}
+.qav .qavn:focus{outline:none;border-color:var(--ink)}
+.qav .qavf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qav .qavf .btn{min-height:46px;border-radius:15px;font-size:15.5px;font-weight:650;gap:6px}.qav .qavf .btn .i{width:18px;height:18px}
+.qav .qavno{background:color-mix(in srgb,var(--red) 11%,var(--card));color:var(--red);border-color:color-mix(in srgb,var(--red) 22%,transparent)}
+.qav .qaved{display:block;margin:2px auto -10px;min-height:40px;font-size:14px;color:var(--mut)}
 /* modo auditoría: SMS del banco contra lo registrado */
 .aud textarea.ta{min-height:92px}
 .aud .audk{border:1px solid var(--line);border-radius:16px;padding:12px;margin:2px 0 12px;background:var(--card)}
@@ -1498,6 +1520,7 @@ html.qap #sheet,html.qap #panel{visibility:hidden!important}
   <p style="margin:12px 0 0"><button class="lnk" data-act="mfa-out">Salir</button></p>
 </div></div>
 <div class="upd" id="upd" hidden><div><b>Hay una versión nueva</b><span id="updV"></span></div><button class="btn sm" data-act="upd-go">Actualizar</button><button class="ib" data-act="upd-x" aria-label="Después">×</button></div>
+<div class="qav" id="qav" role="dialog" aria-label="Movimiento nuevo" hidden></div>
 <div class="toast" id="toast" hidden><span id="toastTx"></span><button id="toastBtn" hidden></button></div>
 
 <div id="printArea" aria-hidden="true"></div>
@@ -2501,6 +2524,7 @@ function render0(){ensureCash();
   if(!S.pend)S.pend=[];const PP=S.pend.slice().sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
   const NG=negCtas();$("negBox").innerHTML=pushBanner()+audBanner()+difBanner()+bolsaBanner()+tcBanner()+recBanner()+NG.map(c=>`<button class="negb" data-act="just" data-id="${esc(c.id)}">${ic("alert")}<span><b>${esc(c.nombre||c.banco)} está en −${fmt(-ctaSaldo(c))}</b><em>Toca para justificar de dónde salió ese dinero</em></span><i>›</i></button>`).join("");
   const pqF=(()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains("pqn")?[a.dataset.pid,a.selectionStart]:null})();
+  if(!$("qav").hidden)qavPinta();
   $("pendBox").innerHTML=PP.length&&ESP?`<button class="negb espab" data-act="esp-use">${ic("bell")}<span><b>${PP.length} alerta${PP.length>1?"s":""} por revisar en Personal</b><em>Son de tus cuentas personales · toca para ir</em></span><i>›</i></button>`:PP.length?`<div class="fx pendc"><div class="fxh"><h2 class="h2i">${ic("bell")}Por revisar (${PP.length})</h2><span class="note">${[PP.some(p=>p.tipo==="gasto")?fmt(PP.reduce((t,p)=>t+(p.tipo==="gasto"?num(p.monto):0),0))+" en gastos":"",PP.some(p=>p.tipo==="ingreso")?"+"+fmt(PP.reduce((t,p)=>t+(p.tipo==="ingreso"?num(p.monto):0),0))+" en depósitos":"",PP.some(p=>p.tipo==="trf")?PP.filter(p=>p.tipo==="trf").length+" entre tus cuentas":""].filter(Boolean).join(" · ")}</span></div><p class="note" style="margin:2px 0 4px">Escribe qué fue cada uno para que cuente.</p><ul class="list">${PP.map(pendRow).join("")}</ul></div>`:"";
   if(pqF){const e=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(pqF[0])+'"]');if(e){e.focus();try{e.setSelectionRange(pqF[1],pqF[1])}catch(x){}}}
   const im=ingMes(month);
@@ -4309,7 +4333,7 @@ async function pullInbox(){
       catch(e){if(!R.pend.some(x=>x.id==="p"+r.id)){const p={id:"p"+r.id,raw:rawCorto(r.text),source:["gmail","sms","correo","siri"].includes(r.source)?r.source:"pegada",monto:null,comercio:"Alerta que no se pudo leer",fecha:todayStr(),tipo:"gasto",cuenta:"",cat:"",ts:Date.parse(r.created_at||"")||Date.now()};R.pend.push(p);fin.set(p.id,p)}}});
       if(nb||nh)bitaGuarda();if(hc)saveMeta("cfg");if(nr){AUQ.rec=(AUQ.rec||0)+nr;AUQ.hist=(AUQ.hist||0)+nh;render()}const F=[...fin.values()].filter(t=>R.pend.includes(t)),add=F.length;
       if(ok){saveMeta("cfg");if(!add&&!sv.length)toast("¡Alertas conectadas!")}
-      if(add||uni||conv)saveMeta("pend");if(add&&!conv)toast(add===1?movTx(F[0])+(esperaPar(F[0])?" · buscando la otra parte…":" · por revisar"):add+" movimientos nuevos por revisar");
+      if(add||uni||conv)saveMeta("pend");if(add&&!conv&&!qavMuestra(F.map(t=>t.id)))toast(add===1?movTx(F[0])+(esperaPar(F[0])?" · buscando la otra parte…":" · por revisar"):add+" movimientos nuevos por revisar");
       if(sv.length){sv.forEach(it=>{R.items.push(it);writeDoc(it.id,it,1)});render();const t=sv[sv.length-1];
         toast((sv.length===1?"Siri anotó "+fmt(t.monto)+" · "+t.lugar:"Siri anotó "+sv.length+" gastos")+(add?" · y "+add+" por revisar":"")+(ESP?" (en Personal)":""),ESP?"":"Ver",()=>{if(sv.length===1)ACT["edit-item"](t.id);else show("cuentas")})}
       if(nh&&!add&&!sv.length&&PANR!==audHTML)toast(nh===1?"Llegó 1 SMS de Mensajes a la auditoría":"Llegaron "+nh+" SMS de Mensajes a la auditoría","Ver",()=>ACT.aud());
@@ -4353,6 +4377,44 @@ document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&t&&
 function pendRow(p){const c=S.cuentas.find(x=>x.id===p.cuenta);const ing=p.tipo==="ingreso",tr=p.tipo==="trf",cn=id=>{const k=S.cuentas.find(x=>x.id===id);return k?k.nombre||k.banco:"¿?"};
   if(tr)return `<li><div class="it">${bubI("swap","#0ea5e9")}<span class="tx"><b>${p.clase==="retiro"?"Retiro en cajero":p.clase==="pagotc"?"Pago de tarjeta":"Entre tus cuentas"}</b><span><span class="chip">${ic("swap")}${esc(cn(p.cuenta))} → ${esc(cn(p.cuenta2))}</span>${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} · ${dShort(p.fecha)}${p.cuenta&&p.cuenta2?"":" · elige las cuentas"}</span></span><span class="am aj">${p.monto!=null?fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay${pendListo(p)?" sec":""}" data-act="pend-rev" data-id="${esc(p.id)}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${esc(p.id)}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span>${pendQ(p)}</div></li>`;
   return `<li><div class="it">${bub(p.cat||"Otros")}<span class="tx"><b>${esc((p.clase==="enviada"&&p.dest)||p.comercio||(ing?"Depósito a tu cuenta":"Comercio sin leer"))}</b><span>${ing?`<span class="chip ok">${ic("down")}${p.clase==="recibida"?"Transferencia":"Depósito"}</span>`:p.clase==="enviada"?`<span class="chip">${ic("swap")}A terceros</span>`:""}${esperaPar(p)?(espRender(p),`<span class="chip wait">${ic("swap")}Buscando la otra parte…</span>`):""}${!pendEsp(p)&&pendFx(p).length?chip("q",ing?"¿Ingreso fijo?":"¿Pago fijo?"):""}${chip("pend",(p.dup||[p.source]).map(srcTx).filter((x,i,a)=>a.indexOf(x)===i).join(" + "))} ${p.ult4?"···"+esc(p.ult4):""} · ${dShort(p.fecha)}${c?"":" · sin cuenta"}</span></span><span class="am ${ing?"pos":""}">${p.monto!=null?(ing?"+":"")+fmt(p.monto):"¿monto?"}</span><span class="pacts"><button class="pay${pendListo(p)?" sec":""}" data-act="pend-rev" data-id="${esc(p.id)}">${ic("edit")}Revisar</button><button class="pdx" data-act="pend-x" data-id="${esc(p.id)}" aria-label="Descartar alerta" title="Descartar">${ic("trash")}</button></span>${pendQ(p)}</div></li>`}
+// ---------- Aviso rápido: al llegar una alerta con la app abierta, o al tocar el aviso del teléfono, el movimiento sale arriba
+// con «Aceptar» (lo guarda igual que «Aplicar» en Por revisar) y «Rechazar» (lo descarta, con «Deshacer»). Lo demás sigue en «Por revisar».
+let QAV={L:[]};
+const qavOk=p=>!!p&&p.source!=="ticket"&&!esperaPar(p);
+const qavHace=ts=>{const m=Math.round((Date.now()-(ts||Date.now()))/6e4);return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":dShort(diaDe(ts))};
+// ids: alertas por revisar. Si estás haciendo otra cosa (una hoja o panel abierto), no interrumpe: queda el aviso de abajo.
+function qavMuestra(ids,forzar){const L=(ids||[]).filter(id=>qavOk(R.pend.find(x=>x.id===id)));if(!L.length)return false;
+  if(ESP||!forzar&&(document.hidden||document.querySelector(".sh:not([hidden]),.ovl:not([hidden])")))return false;
+  QAV.L=[...new Set([...L,...QAV.L])];qavPinta();return true}
+function qavPinta(){const el=$("qav"),L=QAV.L=QAV.L.filter(id=>qavOk(R.pend.find(x=>x.id===id)));if(!L.length){QAV.h="";el.hidden=true;el.innerHTML="";return}
+  const p=R.pend.find(x=>x.id===L[0]),tr=p.tipo==="trf",ing=p.tipo==="ingreso",listo=pendListo(p),nom=tr?trfPendT(p).replace("Transferencia entre tus cuentas","Entre tus cuentas"):String(pqVal(p)||"").trim();
+  const cn=id=>{const c=R.cuentas.find(x=>x.id===id);return c?c.nombre||c.banco:"¿?"},hora=p.hora?String(p.hora).slice(0,5):"";
+  const sub=(tr?[cn(p.cuenta)+" → "+cn(p.cuenta2)]:[p.cuenta?cn(p.cuenta)+(p.ult4?" ···"+p.ult4:""):p.ult4?"···"+p.ult4:"",p.cat&&!/^otros/i.test(p.cat)?p.cat:""]).filter(Boolean).join(" · ");
+  const pide=listo&&!tr&&!nom,cuando=hora&&diaDe(p.ts||Date.now())!==p.fecha?dShort(p.fecha)+" "+hora:qavHace(p.ts);
+  const h=`<div class="qavh"><img src="icons/icon-192.png" alt=""><b>Mis Finanzas</b><span>${esc(srcTx(p.source))}</span><span class="qavt"></span>${L.length>1?`<em>1 de ${L.length}</em>`:""}<button class="qavx" data-act="qav-x" aria-label="Ahora no: queda en Por revisar">×</button></div>
+  <div class="qavb">${tr?bubI("swap","#0ea5e9"):bub(p.cat||(ing?"Otros ingresos":"Otros"))}<span class="tx"><b>${esc(nom||(ing?"Depósito a tu cuenta":"Débito en tu cuenta"))}</b><span>${esc(sub||"Por revisar")}</span></span><span class="am${ing?" pos":""}">${p.monto!=null?(tr?"":ing?"+":"−")+fmt(p.monto):"¿monto?"}</span></div>
+  ${pide?`<input id="qavN" class="qavn" placeholder="¿Qué fue? (ej. ${ing?"Sueldo, Remesa":"Despensa, Gasolina"})" maxlength="80" enterkeyhint="done" autocomplete="off" aria-label="Qué fue">`:""}
+  <div class="qavf"><button class="btn qavno" data-act="qav-no" data-id="${esc(p.id)}">${ic("trash")}Rechazar</button>${listo?`<button class="btn yel qavsi" data-act="qav-si" data-id="${esc(p.id)}">${ic("check")}Aceptar</button>`:`<button class="btn yel qavsi" data-act="qav-ed" data-id="${esc(p.id)}">${ic("edit")}Revisar</button>`}</div>
+  ${listo?`<button class="lnk qaved" data-act="qav-ed" data-id="${esc(p.id)}">Editar antes de guardar</button>`:""}`;
+  if(el.hidden||el.dataset.id!==p.id||QAV.h!==h){const n0=$("qavN"),v=n0&&el.dataset.id===p.id?n0.value:"",f=n0&&document.activeElement===n0;
+    QAV.h=h;el.dataset.id=p.id;el.innerHTML=h;const n1=$("qavN");if(n1&&v){n1.value=v;if(f)n1.focus()}}
+  el.querySelector(".qavt").textContent=cuando;el.classList.remove("sale");el.hidden=false}
+function qavQuita(id){QAV.L=QAV.L.filter(x=>x!==id);qavPinta()}
+function qavCierra(){QAV.L=[];QAV.h="";const el=$("qav");el.hidden=true;el.innerHTML=""}
+function qavAcepta(id){const p=R.pend.find(x=>x.id===id);if(!p){qavPinta();return}
+  const inp=$("qavN");if(inp){const n=inp.value.trim();if(!n){toast(queFue(p.tipo));inp.focus();return}PQN[id]=n;const pi=$("pendBox").querySelector('.pqn[data-pid="'+CSS.escape(id)+'"]');if(pi)pi.value=n}
+  const L=QAV.L.slice();pendAplica(id);
+  if(R.pend.some(x=>x.id===id)){qavCierra();return} // le faltaba algo: quedó la hoja abierta para completarlo
+  QAV.L=L.filter(x=>x!==id);qavPinta()}
+function qavRechaza(id){const p=R.pend.find(x=>x.id===id);if(!p){qavPinta();return}const i=R.pend.indexOf(p),mk=audDescarta(p);
+  S.pend=S.pend.filter(x=>x.id!==id);if(S===R)R.pend=S.pend;saveMeta("pend");qavQuita(id);
+  toast("Alerta rechazada","Deshacer",()=>{if(R.pend.some(x=>x.id===id))return;R.pend.splice(Math.min(i,R.pend.length),0,p);(mk||[]).forEach(b=>delete b.desc);if(mk&&mk.length)bitaGuarda();saveMeta("pend")})}
+document.addEventListener("keydown",e=>{const t=e.target;if(e.key==="Enter"&&t&&t.id==="qavN"){e.preventDefault();qavAcepta($("qav").dataset.id)}},true);
+// deslizar hacia arriba lo guarda para después (sigue en «Por revisar»), como en el iPhone
+{let y0=null;const el=()=>$("qav");document.addEventListener("touchstart",e=>{const q=el();y0=q&&!q.hidden&&q.contains(e.target)&&e.target.tagName!=="INPUT"?e.touches[0].clientY:null},{passive:true});
+  document.addEventListener("touchmove",e=>{if(y0==null)return;const dy=Math.min(0,e.touches[0].clientY-y0);el().style.transform=dy?`translateY(${dy}px)`:""},{passive:true});
+  document.addEventListener("touchend",e=>{if(y0==null)return;const q=el(),dy=(e.changedTouches[0]||{}).clientY-y0;y0=null;q.style.transform="";
+    if(dy<-45){q.classList.add("sale");setTimeout(qavCierra,220)}},{passive:true})}
 function pendDiscard(id){const p=S.pend.find(x=>x.id===id);if(!p)return;
   openPanel(`<h3>¿Descartar esta alerta?</h3>
   <div class="pdxw">${ic("alert")}<span><b>${esc(p.comercio||(p.tipo==="ingreso"?"Ingreso a tu cuenta":"Comercio sin leer"))}</b>${p.monto!=null?fmt(p.monto)+" · ":""}${dShort(p.fecha)}</span></div>
@@ -4579,7 +4641,7 @@ function audBanner(){if(ESP)return "";const a=audAuto();if(!a)return "";
   const em=a.unk.length?`Incluye ${a.unk.map(u=>"···"+esc(u)).join(", ")}, que no está en tu app. Si no la reconoces, llama a tu banco.`:Math.abs(a.d)>.005?`La app tiene ${fmt(Math.abs(a.d))} de ${a.d>0?"más":"menos"} · toca para revisarlos`:"Toca para revisarlos";
   return `<button class="negb audbn" data-act="aud">${ic("lupa")}<span><b>${t}</b><em>${em}</em></span><i>›</i></button>`}
 // al descartar una alerta en «Por revisar», sus SMS quedan como descartados (no salen como faltantes, pero se ven en la auditoría)
-function audDescarta(p){if(!p)return;const ids=new Set([p.id,...(p.ids||[])]);let n=0;(R.bita||[]).forEach(b=>{if(ids.has(b.id)&&!b.desc){b.desc=1;n++}});if(n)bitaGuarda()}
+function audDescarta(p){if(!p)return [];const ids=new Set([p.id,...(p.ids||[])]),mk=[];(R.bita||[]).forEach(b=>{if(ids.has(b.id)&&!b.desc){b.desc=1;mk.push(b)}});if(mk.length)bitaGuarda();return mk}
 function audHTML(){const A=AU();audDef(A);const C=audCtas(A),q={c:AUQ.c,d:AUQ.d,h:AUQ.h};
   return `<h3>Modo auditoría</h3><div class="aud"><p class="note" style="margin-top:-6px">Compara los SMS del banco con lo que tienes registrado.</p>
   <label class="f">Cuenta<select id="audC"><option value="">Todas las cuentas</option>${C.map(c=>`<option value="${esc(c.id)}"${c.id===q.c?" selected":""}>${esc(ctaLabel(c))}</option>`).join("")}</select></label>
@@ -5409,6 +5471,7 @@ Object.assign(ACT,{
     closeAll();addAj(a,m,-1,w+" a "+(B.nombre||B.banco),n,f,tk);addAj(b,m,1,w+" desde "+(A.nombre||A.banco),n,f,tk);
     S.pend=S.pend.filter(x=>x.id!==p.id);if(S===R)R.pend=S.pend;saveMeta("pend");saveMeta("cuentas");render();toast(w+" guardado: "+fmt(m))},
   "pend-x":id=>pendDiscard(id),
+  "qav-si":id=>qavAcepta(id),"qav-no":id=>qavRechaza(id),"qav-ed":id=>{qavQuita(id);openPend(id)},"qav-x":()=>qavCierra(),
   "pend-x-ok":id=>{closePanel();const p0=S.pend.find(x=>x.id===id);if(!p0)return;audDescarta(p0);S.pend=S.pend.filter(x=>x.id!==id);if(S===R)R.pend=S.pend;saveMeta("pend");toast("Alerta descartada")},
   "paste-alert":()=>pastePanel(),
   clip:async()=>{let t="";try{t=(await navigator.clipboard.readText()||"").trim()}catch(e){}
@@ -5571,7 +5634,8 @@ async function revAbrir(id){const t0=Date.now(),z=ms=>new Promise(r=>setTimeout(
   const busca=()=>id==="1"?null:R.pend.find(x=>x.id===id||(x.ids||[]).includes(id));
   let p=busca();for(let i=0;!p&&id!=="1"&&i<8;i++){if(!i)await pullInbox();else await z(400);p=busca()} // la alerta puede seguir en la bandeja
   if(ESP)espUse(null);show("inicio");
-  if(p){openPend(p.id);return}
+  if(p){if(!qavMuestra([p.id],1))openPend(p.id);return}
+  if(id==="1"&&qavMuestra(R.pend.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(x=>x.id),1))return; // varios: uno por uno
   if(id!=="1")toast(R.pend.length?"Ese movimiento ya no está por revisar":"Ya no tienes movimientos por revisar");
   if(R.pend.length)setTimeout(()=>{const b=$("pendBox"),r=b&&b.getBoundingClientRect();if(r&&r.top>innerHeight*.45)window.scrollTo({top:scrollY+r.top-84,behavior:"smooth"})},120)}
 function start(){

@@ -43,17 +43,39 @@ export function resumen(rows, D, now, hoy) {
   return { enviar, marcar: [...marcar] };
 }
 
-// título y texto del aviso; M: mostrar montos en la pantalla bloqueada
+// título y texto del aviso; M: mostrar montos en la pantalla bloqueada. En iPhone un aviso de una app web no puede llevar botones
+// ni imágenes: el título dice qué fue (con su ícono), la segunda línea de qué cuenta, y al tocarlo la app lo abre con «Aceptar» y «Rechazar».
+// corto: el nombre del movimiento, para los avisos que juntan varios.
 export function texto(t, D, M) {
   const n = (id) => { const c = (D.cuentas || []).find((x) => x.id === id); return c ? c.nombre || c.banco : "tu cuenta"; };
-  const m = M && t.monto != null ? " · " + fmt(t.monto) : "";
-  if (t.tipo === "trf") return { title: t.conv ? "Era una transferencia" : trfPendT(t), body: `${n(t.cuenta)} → ${t.cuenta2 ? n(t.cuenta2) : "¿otra cuenta?"}${m}` };
+  const $ = M && t.monto != null ? fmt(t.monto) : "";
+  const hora = t.hora ? String(t.hora).slice(0, 5) : "";
+  const cat = t.cat && !/^otros/i.test(t.cat) ? t.cat : "";
+  const linea = (...xs) => xs.filter(Boolean).join(" · ");
+  const cta = (id) => n(id) + (t.ult4 ? " ···" + t.ult4 : "");
+  if (t.tipo === "trf") {
+    const base = t.conv ? "Era una transferencia" : trfPendT(t).replace("Transferencia entre tus cuentas", "Entre tus cuentas");
+    const ico = t.clase === "retiro" ? "🏧 " : t.clase === "pagotc" ? "💳 " : "🔁 ";
+    return { title: ico + ($ ? $ + " · " + base : base), body: linea(`${n(t.cuenta)} → ${t.cuenta2 ? n(t.cuenta2) : "¿otra cuenta?"}`, hora), corto: base };
+  }
   if (t.tipo === "ingreso") {
     const de = t.dest || (t.comercio && !/^dep[oó]sito/i.test(t.comercio) ? t.comercio : "");
-    return { title: t.clase === "recibida" ? "Te transfirieron" : "Depósito", body: `${de ? de + " → " : ""}${n(t.cuenta)}${M && t.monto != null ? " · +" + fmt(t.monto) : ""}` };
+    const base = t.clase === "recibida" ? (de ? "Te transfirió " + de : "Te transfirieron") : de ? "Depósito de " + de : "Depósito en " + n(t.cuenta);
+    return { title: "💰 " + ($ ? "+" + $ + " · " + (de || (t.clase === "recibida" ? "Transferencia" : "Depósito")) : base), body: linea(cta(t.cuenta), cat, hora), corto: de || (t.clase === "recibida" ? "Transferencia" : "Depósito") };
   }
-  const q = (t.clase === "enviada" && t.dest) || t.comercio;
-  return { title: t.clase === "enviada" ? "Transferencia a otra persona" : q ? "Compra" : "Débito", body: `${q ? q + " · " : ""}${n(t.cuenta)}${m}` };
+  const env = t.clase === "enviada", q = (env && t.dest) || t.comercio || "";
+  const base = env ? (q ? "Transferencia a " + q : "Transferencia a otra persona") : q ? "Compra en " + q : "Débito en tu cuenta";
+  return { title: (env ? "📤 " : "💳 ") + ($ ? $ + " · " + (q || (env ? "Transferencia" : "Débito")) : base), body: linea(cta(t.cuenta), cat, hora), corto: q || (env ? "Transferencia" : "Débito") };
+}
+// el aviso de un movimiento: al tocarlo se abre listo para aceptarlo o rechazarlo
+export function avisoMov(t, D, M, site) {
+  const x = texto(t, D, M);
+  return { title: x.title, body: (x.body ? x.body + "\n" : "") + "Toca para aceptar o rechazar.", tag: "mov-" + t.id, url: site + "?esp=&rev=" + encodeURIComponent(t.id) };
+}
+// muchos a la vez: un solo aviso; al tocarlo salen uno por uno
+export function avisoVarios(lista, D, site) {
+  const cual = lista.slice(0, 3).map((t) => texto(t, D, false).corto);
+  return { title: `🔔 ${lista.length} movimientos nuevos`, body: cual.join(" · ") + (lista.length > 3 ? "…" : "") + "\nToca para revisarlos uno por uno.", tag: "mov-varios-" + Date.now(), url: site + "?esp=&rev=1" };
 }
 
 // ---------- Recordatorio: movimientos que llevan 2 horas sin aprobar
@@ -79,8 +101,8 @@ export function olvidados(rows, D, now, hoy) {
 export function recordatorio(lista, D, M, site) {
   if (lista.length === 1) {
     const t = lista[0], x = texto(t, D, M);
-    return { title: "Sin aprobar: " + x.title, body: x.body + " · Toca para aprobarlo.", url: site + "?esp=&rev=" + encodeURIComponent(t.id), tag: "rev-" + t.id };
+    return { title: "⏰ Sin aprobar · " + x.title.replace(/^\S+ /, ""), body: (x.body ? x.body + "\n" : "") + "Toca para aceptarlo o rechazarlo.", url: site + "?esp=&rev=" + encodeURIComponent(t.id), tag: "rev-" + t.id };
   }
-  const cual = lista.slice(0, 3).map((t) => texto(t, D, false).body.split(" · ")[0]);
-  return { title: `${lista.length} movimientos sin aprobar`, body: cual.join(" · ") + (lista.length > 3 ? "…" : "") + ". Toca para revisarlos.", url: site + "?esp=&rev=1", tag: "rev-" + lista.map((t) => t.id).join("-").slice(0, 60) };
+  const cual = lista.slice(0, 3).map((t) => texto(t, D, false).corto);
+  return { title: `⏰ ${lista.length} movimientos sin aprobar`, body: cual.join(" · ") + (lista.length > 3 ? "…" : "") + "\nToca para revisarlos uno por uno.", url: site + "?esp=&rev=1", tag: "rev-" + lista.map((t) => t.id).join("-").slice(0, 60) };
 }

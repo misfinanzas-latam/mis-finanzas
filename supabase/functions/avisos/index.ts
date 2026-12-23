@@ -6,7 +6,7 @@
 // Al tocar un aviso se abre ese movimiento listo para aprobar. Cada envío guarda en push_log la respuesta del servicio.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { okPush, sendPush, vigentes } from "./webpush.ts";
-import { deNoche, olvidados, recordatorio, recuerda, resumen, texto } from "./resumen.js";
+import { avisoMov, avisoVarios, deNoche, olvidados, recordatorio, recuerda, resumen } from "./resumen.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const SITE = "https://misfinanzas-latam.github.io/mis-finanzas/";
@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_e) { body = {}; }
   if (body.prueba) { // autoprueba con datos inventados: no lee ni escribe nada ni manda avisos
     const p = body.prueba, r = resumen(p.rows || [], p.D || {}, Date.parse(p.now) || Date.now(), p.hoy || hoyEn("America/El_Salvador"));
-    return json({ ok: true, enviar: r.enviar.map((t: Any) => texto(t, p.D || {}, true)), marcar: r.marcar });
+    const L = r.enviar.length > 3 ? [avisoVarios(r.enviar, p.D || {}, SITE)] : r.enviar.map((t: Any) => avisoMov(t, p.D || {}, p.montos !== false, SITE));
+    return json({ ok: true, enviar: L, marcar: r.marcar });
   }
 
   const { data: rows } = await admin.from("inbox").select("id,user_id,source,text,created_at,avisado").gte("created_at", new Date(Date.now() - 6 * 36e5).toISOString()).order("id");
@@ -70,10 +71,8 @@ Deno.serve(async (req) => {
     try { res = resumen(rs, D, Date.now(), hoy); } catch (_e) { res = { enviar: [], marcar: rs.filter((r) => !r.avisado).map((r) => r.id) }; }
     const rec = Object.assign({ alertas: true, montos: false }, D.cfg.rec || {});
     if (rec.alertas !== false && subs.length && res.enviar.length) {
-      // al tocarlo se abre ese movimiento listo para aprobar; si son varios, «Por revisar»
-      const L = res.enviar.length > 3
-        ? [{ title: `${res.enviar.length} movimientos nuevos`, body: res.enviar.slice(0, 3).map((t: Any) => { const x = texto(t, D, false); return x.title; }).join(" · ") + "…", tag: "mov-varios-" + Date.now(), url: SITE + "?esp=&rev=1" }]
-        : res.enviar.map((t: Any) => ({ ...texto(t, D, rec.montos === true), tag: "mov-" + t.id, url: SITE + "?esp=&rev=" + encodeURIComponent(t.id) }));
+      // al tocarlo se abre ese movimiento con «Aceptar» y «Rechazar»; si son varios, salen uno por uno
+      const L = res.enviar.length > 3 ? [avisoVarios(res.enviar, D, SITE)] : res.enviar.map((t: Any) => avisoMov(t, D, rec.montos === true, SITE));
       for (const m of L) {
         const r = await mandar(subs, m, K);
         enviados += r.n;
